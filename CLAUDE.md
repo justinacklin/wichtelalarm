@@ -1,0 +1,31 @@
+# Wichtelalarm: Notizen für Claude Code
+
+Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten zum Installieren. Online über GitHub Pages: https://justinacklin.github.io/wichtelalarm/ (Branch `main`, jeder Push ist nach etwa einer Minute live).
+
+## Schreibregeln
+- Texte auf Deutsch, Schweizer Rechtschreibung (immer ss), keine Gedankenstriche.
+- Keine geschützten Figuren. Das Leitrentier heisst darum Köbi (Treichel, Blumenkranz, Lichterkette im Geweih).
+- Figuren haben alle die gleiche Trefferfläche (`SPH`), sie unterscheiden sich nur im Aussehen.
+
+## Dateien
+- `index.html`: das ganze Spiel. Wichtige Stellen über Kommentare suchen: `CFG` (alle Spielwerte), `Karten` (`MAPS`, `setMap`), `Wegfindung` (A* auf Gitter, Sprung über niedrige Mauern), `Slots, Landung, Zuckerstange`, `Mehrspieler`, `Regie` (Kamera für Fondue TV), `Meine Figur`.
+- `fabrik.js`: Karte Geschenkfabrik, gespiegelt an x = 0. Rot ist links, Blau rechts.
+- `netz.js`: Ersatzweg über öffentliche MQTT Dienste, wenn WebRTC nicht klappt. Daten sind verschlüsselt.
+- `verbindung.html`: Testseite für Verbindungsprobleme.
+- Bei Änderungen an `fabrik.js` oder `netz.js` die Nummer `?v=` in `index.html` (und `verbindung.html`) erhöhen, sonst laden Handys die alte Datei.
+
+## Mehrspieler
+- Stern: alle Gäste verbinden sich mit dem Host (PeerJS), der Host leitet weiter und zählt Punkte. Host kann auch ein Fernseher sein, der nur zuschaut (id ab 10).
+- Ob ein Schneeball trifft, entscheidet der Getroffene. Nahkampf entscheidet der Angreifer.
+- Nur der Gruppenchef (erster Spieler) startet und wählt Karte und Modus.
+- Ändert sich das Nachrichtenformat, `PRE` in `index.html` und das Präfix in `netz.js` hochzählen, damit alte und neue Versionen sich nicht mischen.
+- Zum Testen: `?server=localhost:9000` (npm `peer`), `?broker=ws://localhost:9001`, `?nop2p=1` erzwingt den Ersatzweg.
+
+## Bewegung (Desktop zuerst)
+- Sprung steigt langsamer, als er fällt. Nach der Landung kurze Bremse, ausser man springt im Zeitfenster `hopEarly`/`hopLate` wieder ab (Bunnyhop).
+- Air Strafe in `airMove`: starkes Lenken nur mit A plus Maus links oder D plus Maus rechts.
+
+## Offen
+- Auf echten Android Handys testen (Samsung Internet: Beitreten klappte vor dem Ersatzweg nicht).
+- iPhone: Leisten durch Wischen ausblenden ist nicht auf echtem Gerät geprüft.
+- Eigener Server zuhause geplant, damit kein öffentlicher Zwischendienst mehr nötig ist.

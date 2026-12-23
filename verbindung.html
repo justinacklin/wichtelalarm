@@ -3,7 +3,7 @@
 <style>body{margin:0;background:#34205a;color:#fbfdff;font:17px/1.45 system-ui,sans-serif;padding:20px}main{max-width:560px;margin:auto}h1{font-size:28px}li{margin:10px 0}ul{padding-left:0;list-style:none}b{display:inline-block;min-width:92px}.ok{color:#8df0a8}.no{color:#ffb0b6}input,button{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:12px;padding:0 16px;margin:4px 0}button{background:#d3202f;color:#fff}input{width:9em;text-transform:uppercase}pre{white-space:pre-wrap;font-size:13px;opacity:.8}</style></head>
 <body><main><h1>Verbindungstest</h1><p>Zeigt, welche Wege auf diesem Gerät funktionieren. Schick bei Problemen einen Screenshot davon.</p><ul id="l"></ul>
 <h2>Zwei Geräte testen</h2><p>Gerät 1 tippt auf "Code erstellen", Gerät 2 gibt den Code ein.</p><button id="h">Code erstellen</button> <input id="c" maxlength="5" placeholder="Code"> <button id="j">Verbinden</button><ul id="m"></ul><pre id="u"></pre></main>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="netz.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script><script src="netz.js?v=5"></script>
 <script>
 const $=i=>document.getElementById(i),row=(box,t)=>{const e=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent='läuft';s.textContent=t;e.append(b,s);$(box).append(e);return(ok,x)=>{b.textContent=ok?'klappt':'geht nicht';b.className=ok?'ok':'no';if(x)s.textContent=t+': '+x}};
 $('u').textContent=navigator.userAgent;const t0=performance.now(),ms=()=>Math.round(performance.now()-t0)+' ms';
