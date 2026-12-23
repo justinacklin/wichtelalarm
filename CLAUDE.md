@@ -9,7 +9,7 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 
 ## Dateien
 - `index.html`: das ganze Spiel. Wichtige Stellen über Kommentare suchen: `CFG` (alle Spielwerte), `Karten` (`MAPS`, `setMap`), `Wegfindung` (A* auf Gitter, Sprung über niedrige Mauern), `Slots, Landung, Zuckerstange`, `Mehrspieler`, `Regie` (Kamera für Fondue TV), `Meine Figur`.
-- `fabrik.js`: Karte Geschenkfabrik, gespiegelt an x = 0. Rot ist links, Blau rechts.
+- `fabrik.js`: Karte Geschenkfabrik nach Homies Grundriss, Masse in Bildpunkten des Plans (`X()`, `Z()`). Räume stehen in `ROOMS`, daraus entstehen Wände, Türstürze, Decken, Boden und Kollision von selbst. Büro oben ist Rot, Laderampe unten ist Blau. Treppenstufen höchstens 20 cm, dann läuft man einfach hoch.
 - `netz.js`: Ersatzweg über öffentliche MQTT Dienste, wenn WebRTC nicht klappt. Daten sind verschlüsselt.
 - `symbole.js`: alle Symbole der Oberfläche als SVG (`Symbol64('gun0')`), gezeichnet mit Gemini.
 - `lieder.js`: vier Remixe von Jingle Bells fürs Menü als Noten, komponiert mit Gemini. `MENU_LIED` wählt das Lied, `?lied=0` bis `?lied=3` zum Probehören.
@@ -30,6 +30,9 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Nur der Gruppenchef (erster Spieler) startet und wählt Karte und Modus.
 - Ändert sich das Nachrichtenformat, `PRE` in `index.html` und das Präfix in `netz.js` hochzählen, damit alte und neue Versionen sich nicht mischen.
 - Zum Testen: `?server=localhost:9000` (npm `peer`), `?broker=ws://localhost:9001`, `?nop2p=1` erzwingt den Ersatzweg.
+
+- Bis zu 6 Spieler (`IDS`), also auch 3 gegen 3.
+- Schlummernebel (`CFG.nebel`, Funktionen `nebel...`): schrumpft gegen Ende der Runde auf einen von vier Punkten (`MAP.zones`, der Host lost aus und schickt `nb` mit). Im Nebel füllt sich `P.sl`, beim fünften Schäfchen schläft man ein (`dead` mit `z: 1`, gibt niemandem einen Punkt). Jedes Gerät rechnet das für seine eigene Figur.
 
 ## Bewegung (Desktop zuerst)
 - Sprung steigt langsamer, als er fällt. Nach der Landung kurze Bremse, ausser man springt im Zeitfenster `hopEarly`/`hopLate` wieder ab (Bunnyhop).

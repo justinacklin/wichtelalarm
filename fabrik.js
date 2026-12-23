@@ -1,150 +1,179 @@
-/* Karte "Geschenkfabrik": Halle mit Produktion hinter Glas, Greifarme an der Decke, Hof und Rentierstall.
-   Die Karte ist links und rechts gespiegelt, damit Rot (links, x < 0) und Blau (rechts, x > 0) gleich gute Karten haben.
+/* Karte "Geschenkfabrik" nach Homies Grundriss: Büro oben (Rot), Laderampe unten (Blau), Stall links, Packraum rechts,
+   in der Mitte die Montagehalle mit Laufband, Kontrollstand und Steg.
+   Alle Masse stehen in Bildpunkten des Grundrisses, X() und Z() rechnen sie in Meter um. Die Räume stehen in ROOMS:
+   Wände, Türstürze, Decken, Boden und Kollision entstehen daraus von selbst. Wo kein Raum ist, ist Mauer.
    K enthält die Werkzeuge aus index.html (Three.js, add, Materialien, bakeWorld, glow). */
 window.Fabrik = K => {
   const { T, add, M, box, sph, low, con, cyl, SN, RED, PINE, WOOD, DARK, LIT, GOLD, SKIN, BEARD, glow, bakeWorld, tree } = K;
-  const g = new T.Group(), w = new T.Group(), air = new T.Group(), glassW = new T.Group(), obs = [], anim = [];
-  const CREAM = M(0xf3dfbc), GREEN = M(0x1f7354), STEEL = M(0x9aa3b8), BELT = M(0x3a3450), TIN = M(0x6d6478), HAY = M(0xe8b84a), BARN = M(0xa8342f), BROWN = M(0x8a5a3a), FUR = M(0xb9835a), BLUE = M(0x2f6fd6), KRAFT = M(0xc79a63), WHITE = M(0xfbfdff);
-  const GLASS = new T.MeshLambertMaterial({ color: 0xbfe4ff, transparent: true, opacity: .2, depthWrite: false });
-  const PI = Math.PI, H = 9.5;
-  const block = (x, z, wd, d, h, more) => obs.push({ x, z, hx: wd / 2, hz: d / 2, h, ...more });
-  const both = f => { f(-1); f(1); };
+  const g = new T.Group(), w = new T.Group(), flat = new T.Group(), obs = [], anim = [];
+  const GREEN = M(0x1f7354), STEEL = M(0x9aa3b8), BELT = M(0x3a3450), TIN = M(0x6d6478), HAY = M(0xe8b84a), BROWN = M(0x8a5a3a), FUR = M(0xb9835a), BLUE = M(0x2f6fd6), KRAFT = M(0xc79a63), WHITE = M(0xfbfdff), PLANK = M(0xa06a42), EDGE = M(0x6e4630), COAL = M(0x2a2433), VIO = M(0x7a49b8), LEATHER = M(0xb03a32), PINK = M(0xf08ab0);
+  const PI = Math.PI, S = .032, X = p => (p - 1106) * S, Z = p => (p - 881) * S, both = f => { f(-1); f(1); };
 
-  /* ---- Boden der Halle: Fliesen mit roter und blauer Seite ---- */
-  const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 720; const c = cv.getContext('2d');
-  for (let i = 0; i < 27; i++) for (let j = 0; j < 18; j++) {
-    const x = (i - 13) * 2, side = x < -16 ? 0 : x > 16 ? 1 : 2, odd = (i + j) % 2;
-    c.fillStyle = [['#e79a92', '#d97e78'], ['#9db9ee', '#82a3e4'], ['#f4e3c6', '#e6cfa8']][side][odd]; c.fillRect(i * 40, j * 40, 40, 40);
-  }
-  c.fillStyle = '#ffcc3d'; for (const x of [-12.5, 12.5]) for (const z of [-19, -7]) { const X = (x + 27) * 20, Z = (z + 27) * 20; c.fillRect(X - 26, Z - 90, 4, 180); c.fillRect(X + 22, Z - 90, 4, 180); }
-  c.lineWidth = 6; c.strokeStyle = '#fff'; both(s => { c.beginPath(); c.moveTo(540 + s * 340, 0); c.lineTo(540 + s * 340, 720); c.stroke(); });
-  const fl = new T.Mesh(new T.PlaneGeometry(54, 36, 54, 36).rotateX(-PI / 2), new T.MeshLambertMaterial({ map: new T.CanvasTexture(cv) })); fl.position.set(0, .03, -9); fl.receiveShadow = true; g.add(fl);
-
-  const sign = (txt, wd, h, bg, fg, x, y, z, ry = 0) => {
-    const k = document.createElement('canvas'); k.width = 1024; k.height = Math.round(1024 * h / wd); const q = k.getContext('2d');
-    q.fillStyle = bg; q.fillRect(0, 0, k.width, k.height); q.strokeStyle = fg; q.lineWidth = k.height * .06; q.strokeRect(k.height * .08, k.height * .08, k.width - k.height * .16, k.height * .84);
-    let s = k.height * .6; do { q.font = `${s}px "Titan One",Nunito,sans-serif`; s *= .94; } while (q.measureText(txt).width > k.width * .88);
-    q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, k.width / 2, k.height * .53);
-    const m = new T.Mesh(new T.PlaneGeometry(wd, h), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k) })); m.position.set(x, y, z); m.rotation.y = ry; g.add(m);
+  /* ---- Räume: x0, y0, x1, y1, Höhe, Stil ---- */
+  const ROOMS = [
+    [840, 562, 1374, 1200, 7.4, 'halle'], [1010, 281, 1374, 546, 4.2, 'buero'], [840, 281, 998, 546, 4.2, 'buero'], [840, 1215, 1374, 1497, 5.2, 'rampe'],
+    [286, 595, 640, 1143, 4.8, 'stall'], [1573, 595, 1927, 1103, 4.8, 'pack'], [1388, 608, 1560, 780, 3.4, 'lager'], [655, 1000, 826, 1198, 3.4, 'lager'], [1388, 1072, 1473, 1198, 3.2, 'kohle'],
+    [565, 400, 826, 475, 3.1, 'heugang'], [565, 475, 640, 595, 3.1, 'heugang'], [565, 1143, 640, 1270, 3.1, 'heugang'], [565, 1270, 826, 1345, 3.1, 'heugang'],
+    [1388, 400, 1647, 475, 3.1, 'gang'], [1573, 475, 1647, 595, 3.1, 'gang'], [1573, 1103, 1647, 1270, 3.1, 'gang'], [1388, 1270, 1647, 1345, 3.1, 'gang'],
+    [640, 830, 840, 893, 2.25, 'schacht'], [1374, 828, 1573, 886, 3.7, 'steg'],
+    [998, 418, 1010, 488, 2.6, 'tuer'], [826, 405, 840, 470, 2.6, 'rot'], [1374, 405, 1388, 470, 2.6, 'rot'], [1052, 546, 1160, 562, 3, 'rot'],
+    [826, 1275, 840, 1340, 2.6, 'blau'], [1374, 1275, 1388, 1340, 2.6, 'blau'], [1052, 1200, 1160, 1215, 3, 'blau'], [1028, 1497, 1186, 1530, 4, 'tor'],
+    [1374, 622, 1388, 692, 2.6, 'tuer'], [1560, 611, 1573, 678, 2.6, 'tuer'], [826, 1088, 840, 1158, 2.6, 'tuer'], [1374, 1085, 1388, 1180, 2.7, 'tuer']
+  ];
+  // Stil: Wand, Sockel, Leiste, Decke, Bodenfarben
+  const ST = {
+    halle: [0xd3defa, 0x1f7354, 0xc93024, 0x7480a6, '#7e8cb0', '#7482a6'], buero: [0xc9835a, 0x7a4630, 0xf4b62a, 0x8a5a3a, '#a9693f', '#9d5f38'], rampe: [0xc3d8f8, 0x2f6fd6, 0xffffff, 0x7f8cab, '#aeb8cb', '#a5b0c4'],
+    stall: [0xb5443a, 0x7a4630, 0xfbfdff, 0x8a5a3a, '#b98c55', '#b0834c'], pack: [0xf1dcc0, 0x7a49b8, 0xf4b62a, 0xc9a98a, '#7d86a8', '#7580a0'], lager: [0xbf9a72, 0x8a5a3a, 0x6e4630, 0x8a7a70, '#8790a8', '#7e88a1'], kohle: [0x6a6178, 0x3a3450, 0x3a3450, 0x4a4258, '#4a4560', '#443f59'],
+    heugang: [0xa8703f, 0x7a4630, 0x6e4630, 0x7a5034, '#b98c55', '#b0834c'], gang: [0xb4c5ea, 0x59658a, 0xf4b62a, 0x66708e, '#7d8aa8', '#74819f'], schacht: [0xaab6d2, 0x6d6478, 0x6d6478, 0x7f88a0, '#6d7690', '#59617a'], steg: [0xb4c5ea, 0x59658a, 0xf4b62a, 0x66708e, '#59617a', '#59617a'],
+    tuer: [0xf4b62a, 0xf4b62a, 0xf4b62a, 0xf4b62a, '#6b6480', '#6b6480'], rot: [0xc93024, 0xc93024, 0xc93024, 0xc93024, '#e0584c', '#e0584c'], blau: [0x2f6fd6, 0x2f6fd6, 0x2f6fd6, 0x2f6fd6, '#4d8bea', '#4d8bea'], tor: [0x2f6fd6, 0x2f6fd6, 0x2f6fd6, 0x2f6fd6, '#eaf0fb', '#e2eaf8']
   };
+  const wallBit = (style, ax, c, a, b, y0, y1, n) => { // Wandstück entlang x (ax = 0) oder z (ax = 1), n zeigt in den Raum
+    const s = ST[style], l = b - a, m = (a + b) / 2, put = (mat, y, h, d) => ax ? add(flat, box, mat, c - n * (.1 - d / 2), y, m, .2 + d, h, l + (d ? 0 : .01)) : add(flat, box, mat, m, y, c - n * (.1 - d / 2), l + (d ? 0 : .01), h, .2 + d);
+    put(M(s[0]), (y0 + y1) / 2, y1 - y0, 0); if (!y0 && y1 > 2.4 && l > .3 && s[0] !== s[1]) { put(M(s[1]), .5, 1, .03); put(M(s[2]), 1.04, .1, .07); }
+  };
+  for (const r of ROOMS) { const [x0, y0, x1, y1, H, st] = r;
+    for (const [ax, c, a, b, n] of [[0, y0, x0, x1, 1], [0, y1, x0, x1, -1], [1, x0, y0, y1, 1], [1, x1, y0, y1, -1]]) { if (st === 'tor' && !ax && n < 0) continue;
+      const cut = []; for (const q of ROOMS) if (q !== r) { const [p0, p1, s0, s1] = ax ? [q[0], q[2], q[1], q[3]] : [q[1], q[3], q[0], q[2]]; if ((n > 0 ? p1 : p0) === c) { const s = Math.max(a, s0), e = Math.min(b, s1); if (e > s) cut.push([s, e, q[4]]); } }
+      cut.sort((p, q) => p[0] - q[0]); let at = a; const P = ax ? Z : X, C = (ax ? X : Z)(c); for (const [s, e, h] of cut) { if (s > at) wallBit(st, ax, C, P(at), P(s), 0, H, n); if (h < H) wallBit(st, ax, C, P(s), P(e), h, H, n); at = e; } if (at < b) wallBit(st, ax, C, P(at), P(b), 0, H, n); }
+    add(flat, box, M(ST[st][3]), X((x0 + x1) / 2), H + .1, Z((y0 + y1) / 2), (x1 - x0) * S, .2, (y1 - y0) * S);
+  }
+  // Alles ausserhalb der Räume ist fest: in möglichst wenige Rechtecke zerlegen
+  { const xs = [...new Set([130, 2082, ...ROOMS.flatMap(r => [r[0], r[2]])])].sort((a, b) => a - b), ys = [...new Set([-95, 1857, ...ROOMS.flatMap(r => [r[1], r[3]])])].sort((a, b) => a - b), done = new Set(), free = (i, j) => { const x = (xs[i] + xs[i + 1]) / 2, y = (ys[j] + ys[j + 1]) / 2; return ROOMS.some(r => x > r[0] && x < r[2] && y > r[1] && y < r[3]); };
+    for (let j = 0; j < ys.length - 1; j++) for (let i = 0; i < xs.length - 1; i++) { if (done.has(i + ',' + j) || free(i, j)) continue; let e = i; while (e + 1 < xs.length - 1 && !free(e + 1, j) && !done.has(e + 1 + ',' + j)) e++; let f = j; grow: while (f + 1 < ys.length - 1) { for (let k = i; k <= e; k++) if (free(k, f + 1) || done.has(k + ',' + (f + 1))) break grow; f++; }
+      for (let a = i; a <= e; a++) for (let b = j; b <= f; b++) done.add(a + ',' + b); const [p, q, r, s] = [X(xs[i]), X(xs[e + 1]), Z(ys[j]), Z(ys[f + 1])]; obs.push({ x: (p + q) / 2, z: (r + s) / 2, hx: (q - p) / 2, hz: (s - r) / 2, h: 9, wall: 1 }); } }
 
-  /* ---- Aussenwände, Dach, Balken ---- */
-  both(s => {
-    block(s * 27.5, -9, 1, 36, H + 1); add(w, box, CREAM, s * 27.5, 5.4, -9, 1, 8.2, 36.8); add(w, box, GREEN, s * 27.45, .75, -9, 1.1, 1.5, 36.8); add(w, box, RED, s * 27.4, 1.6, -9, 1.1, .2, 36.8);
-    for (let z = -24; z <= 6; z += 6) add(w, box, RED, s * 26.9, 4.7, z, .35, 9.4, .5);
-  });
-  sign('ROT', 5, 2, '#d3202f', '#ffffff', -26.7, 5.6, -15, PI / 2); sign('BLAU', 5, 2, '#2f6fd6', '#ffffff', 26.7, 5.6, -15, -PI / 2);
-  // Nordwand mit langem Fenster zur Packstrasse
-  block(0, -27.5, 56, 1, H + 1); add(w, box, GREEN, 0, .55, -27.45, 55, 1.1, 1.1); add(w, box, RED, 0, 1.15, -27.4, 55, .16, 1.2); add(w, box, CREAM, 0, 6.9, -27.5, 55, 5.4, 1);
-  for (let x = -24; x <= 24; x += 6) add(w, box, RED, x, 4.7, -27, .5, 9.4, .4);
-  add(glassW, box, GLASS, 0, 2.7, -27.3, 54, 3, .06);
-  add(w, box, KRAFT, 0, .02, -30.6, 55, .1, 6); add(w, box, WOOD, 0, .4, -31.1, 53, .75, 1.3); for (const z of [-15.2, -12.8]) add(w, box, WOOD, 0, 1.2, z, 11.5, .4, 1); add(w, box, M(0x7a3f58), 0, 3, -33.6, 55, 6, .4); add(w, box, WOOD, 0, 4.6, -30.6, 55, .2, 6); both(s => add(w, box, CREAM, s * 27.4, 2.5, -30.6, .4, 5, 6));
-  for (let i = -4; i <= 4; i++) { add(w, box, LIT, i * 6, 4.35, -30.6, 2.2, .12, .5); for (let k = 0; k < 3; k++) add(w, box, [RED, PINE, BLUE, GOLD][(i + k + 8) % 4], i * 6 - 1 + k, 2.2 + k % 2 * .3, -33.1, .8, .8 + k % 2 * .3, .7); add(w, box, WOOD, i * 6, 1.75, -33.1, 4, .1, .8); }
-  // Südwand mit drei Toren zum Hof
-  for (const [a, b] of [[-28, -19.5], [-14.5, -3], [3, 14.5], [19.5, 28]]) { const m = (a + b) / 2, l = b - a; block(m, 9, l, .8, H + 1); add(w, box, CREAM, m, 5.4, 9, l, 8.2, .8); add(w, box, GREEN, m, .75, 9, l, 1.5, .9); add(w, box, RED, m, 1.6, 9, l, .2, .95);
-    if (l > 9) for (const o of [-3.2, 0, 3.2]) { add(w, box, WHITE, m + o, 4, 9, 2, 2.4, .95); add(w, box, LIT, m + o, 4, 9, 1.7, 2.1, 1); add(w, box, WHITE, m + o, 4, 9, .1, 2.1, 1.05); add(w, box, WHITE, m + o, 4, 9, 1.7, .1, 1.05); add(w, box, SN, m + o, 2.75, 9.55, 2.3, .22, .4); } }
-  for (const x of [-17, 0, 17]) { const l = x ? 5 : 6; add(w, box, CREAM, x, 7.2, 9, l, 4.6, .8); add(w, box, RED, x, 4.95, 9, l + .4, .3, 1);
-    for (const s of [-1, 1]) for (let k = 0; k < 10; k++) add(w, cyl, k % 2 ? RED : WHITE, x + s * (l / 2 + .05), .25 + k * .5, 9.65, .22, .5, .22); }
-  sign('SANTAS GESCHENKFABRIK', 13, 2.1, '#1f7354', '#fff3d6', 0, 7.6, 9.45);
-  sign('ZUM HOF', 4, 1, '#d3202f', '#ffffff', 0, 6, 8.55, PI);
-  add(air, box, CREAM, 0, H + .15, -12, 55.5, .3, 43); add(air, box, SN, 0, H + .6, -12, 57, .6, 44.5);
-  for (let i = 0; i < 24; i++) add(air, low, SN, -27 + i * 2.35, H + .45, 10.2, 1.4, .5, .6, 0, i);
-  for (const x of [-20, 20]) { for (let k = 0; k < 5; k++) add(air, cyl, k % 2 ? WHITE : RED, x, H + 1.3 + k * 1.1, -2, 1.2, 1.1, 1.2); add(air, cyl, SN, x, H + 6.4, -2, 1.4, .3, 1.4); }
-  for (let z = -24; z <= 6; z += 6) add(air, box, RED, 0, H - .25, z, 54, .45, .4);
-  for (const x of [-20, -7, 7, 20]) for (const z of [-21, -3]) { add(air, cyl, DARK, x, 8.5, z, .04, 1.6, .04); add(air, con, PINE, x, 7.75, z, .75, .55, .75); add(air, sph, LIT, x, 7.5, z, .26); glow(x, 7.4, z, 3.6, 0xffb050, g); }
+  /* ---- Boden als ein grosses Bild ---- */
+  { const cv = document.createElement('canvas'), k = 1.25; cv.width = 1700 * k; cv.height = 1290 * k; const c = cv.getContext('2d'); c.scale(k, k); c.translate(-256, -255); c.fillStyle = '#2b2440'; c.fillRect(0, 0, 2100, 1700);
+    for (const [x0, y0, x1, y1, , st] of ROOMS) { const [a, b] = ST[st].slice(4); c.fillStyle = a; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.fillStyle = b;
+      if (st === 'buero') { for (let y = y0, i = 0; y < y1; y += 13, i++) { if (i % 2) c.fillRect(x0, y, x1 - x0, 13); c.fillStyle = 'rgba(60,25,10,.35)'; c.fillRect(x0, y, x1 - x0, 1.2); for (let x = x0 + (i * 47) % 90; x < x1; x += 90) c.fillRect(x, y, 1.2, 13); c.fillStyle = b; } }
+      else if (st === 'stall' || st === 'heugang') { for (let i = 0; i < (x1 - x0) * (y1 - y0) / 90; i++) { c.strokeStyle = ['#d9ad5e', '#a4763f', '#e6c069'][i % 3]; c.globalAlpha = .5; c.lineWidth = 1.4; const x = x0 + Math.random() * (x1 - x0), y = y0 + Math.random() * (y1 - y0), t = Math.random() * 6.3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(t) * 11, y + Math.sin(t) * 11); c.stroke(); } c.globalAlpha = 1; }
+      else for (let y = y0, j = 0; y < y1; y += 31, j++) for (let x = x0, i = 0; x < x1; x += 31, i++) if ((i + j) % 2) c.fillRect(x, y, 31, 31); c.restore(); }
+    const haz = (x0, y0, x1, y1) => { c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.fillStyle = '#f4b62a'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.fillStyle = '#1d172b'; for (let q = x0 - (y1 - y0) - 40; q < x1 + 40; q += 20) { c.beginPath(); c.moveTo(q, y1); c.lineTo(q + 10, y1); c.lineTo(q + 10 + (y1 - y0), y0); c.lineTo(q + (y1 - y0), y0); c.fill(); } c.restore(); };
+    haz(882, 647, 1328, 653); haz(882, 1105, 1328, 1111); haz(882, 653, 888, 1105); haz(1322, 653, 1328, 1105); haz(949, 714, 1261, 720); haz(949, 1038, 1261, 1044);
+    for (const x of [1000, 1212]) for (let y = 1222; y < 1490; y += 24) { c.fillStyle = '#f4b62a'; c.fillRect(x, y, 6, 14); }
+    c.fillStyle = 'rgba(255,255,255,.85)'; for (const [x, y, r] of [[850, 1240, 60], [880, 1480, 70], [1360, 1480, 95], [1340, 1235, 50], [1106, 1500, 110], [850, 1400, 40]]) { c.save(); c.beginPath(); c.rect(840, 1215, 534, 315); c.clip(); c.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * 6.283, q = r * (.75 + .25 * Math.sin(i * 2.7 + x)); c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); c.restore(); }
+    const rug = (x, y, a, b, m) => { c.fillStyle = m; c.fillRect(x - a, y - b, 2 * a, 2 * b); c.strokeStyle = '#f4b62a'; c.lineWidth = 3; c.strokeRect(x - a + 5, y - b + 5, 2 * a - 10, 2 * b - 10); }; rug(1106, 420, 62, 46, '#a82a24');
+    c.fillStyle = 'rgba(255,255,255,.9)'; c.font = '700 30px "Bowlby One",sans-serif'; c.textAlign = 'center'; c.fillText('BLAU', 1106, 1372);
+    const tx = new T.CanvasTexture(cv); tx.anisotropy = 4; const f = new T.Mesh(new T.PlaneGeometry(1700 * S, 1290 * S, 40, 30).rotateX(-PI / 2), new T.MeshLambertMaterial({ map: tx })); f.position.set(X(1106), .03, Z(900)); f.receiveShadow = true; g.add(f); }
 
-  /* ---- Packraum in der Mitte, rundum verglast ---- */
-  block(0, -14, 14, 9, 4.3); add(w, box, GREEN, 0, .5, -14, 14, 1, 9); add(w, box, KRAFT, 0, 1.02, -14, 13.6, .08, 8.6); add(w, box, RED, 0, 4.25, -14, 14.4, .3, 9.4); add(w, box, WHITE, 0, 4.45, -14, 14.2, .12, 9.2);
-  for (const x of [-7, -2.33, 2.33, 7]) for (const z of [-18.5, -9.5]) add(w, box, RED, x, 2.5, z, .22, 3.4, .22); for (const x of [-7, 7]) add(w, box, RED, x, 2.5, -14, .22, 3.4, .22);
-  both(s => { add(glassW, box, GLASS, 0, 2.6, -14 + s * 4.5, 14, 3.1, .05); add(glassW, box, GLASS, s * 7, 2.6, -14, .05, 3.1, 9); });
-  sign('PACKRAUM', 5, .9, '#d3202f', '#fff3d6', 0, 4.95, -9.4); sign('PACKRAUM', 5, .9, '#d3202f', '#fff3d6', 0, 4.95, -18.6, PI);
-  for (const z of [-16.4, -11.6]) { add(w, box, TIN, 0, 1.35, z, 12.6, .6, .9); add(w, box, BELT, 0, 1.68, z, 12.6, .08, .8); add(w, box, STEEL, 0, 2.25, z, 1.5, 1.3, 1.15); add(w, box, RED, 0, 2.95, z, 1.7, .15, 1.3); both(s => add(w, box, DARK, s * .76, 2.05, z, .04, .7, .7)); add(w, sph, LIT, 0, 3.15, z, .16); }
-  add(w, box, LIT, 0, 4.05, -14, 8, .08, .4); glow(0, 3.6, -14, 7, 0xffc070, g);
+  /* ---- Bausteine ---- */
+  const bk = (x0, y0, x1, y1, h, more) => { const o = { x: X((x0 + x1) / 2), z: Z((y0 + y1) / 2), hx: (x1 - x0) * S / 2, hz: (y1 - y0) * S / 2, h, ...more }; obs.push(o); return o; };
+  const rd = (x, y, r, h) => obs.push({ x: X(x), z: Z(y), r, h });
+  const B = (m, x0, y0, x1, y1, a, b, p = w) => add(p, box, m, X((x0 + x1) / 2), (a + b) / 2, Z((y0 + y1) / 2), (x1 - x0) * S, b - a, (y1 - y0) * S);
+  const crate = (x0, y0, x1, y1, h = 1.1, base = 0) => { bk(x0, y0, x1, y1, base + h); const n = Math.max(1, Math.round(h / 1.1)), q = h / n, wx = (x1 - x0) * S, wz = (y1 - y0) * S, cx = X((x0 + x1) / 2), cz = Z((y0 + y1) / 2); for (let i = 0; i < n; i++) { const y = base + q * (i + .5), t = i ? .94 : 1; add(w, box, PLANK, cx, y, cz, wx * .94 * t, q * .96, wz * .94 * t); for (const s of [-1, 1]) for (const u of [-1, 1]) { add(w, box, EDGE, cx + s * wx * .46 * t, y, cz + u * wz * .46 * t, .12, q, .12); add(w, box, EDGE, cx, y + s * q * .45, cz + u * wz * .47 * t, wx * t, .1, .06); add(w, box, EDGE, cx + u * wx * .47 * t, y + s * q * .45, cz, .06, .1, wz * t); } for (const u of [-1, 1]) add(w, box, EDGE, cx, y, cz + u * wz * .475 * t, .1, q * 1.2, .04, 0, 0, .75); } };
+  const gift = (x, y, s, m, rb, base = 0) => { const a = X(x), b = Z(y); add(w, box, m, a, base + s / 2, b, s); add(w, box, rb, a, base + s / 2, b, s * 1.02, s * 1.02, s * .2); add(w, box, rb, a, base + s / 2, b, s * .2, s * 1.02, s * 1.02); both(q => add(w, sph, rb, a + q * .2 * s, base + s * 1.08, b, .2 * s, .12 * s, .12 * s, 0, 0, -q * .5)); };
+  const sign = (txt, wd, h, bg, fg, x, y, z, ry = 0) => { const k = document.createElement('canvas'); k.width = 768; k.height = Math.round(768 * h / wd); const q = k.getContext('2d'); q.fillStyle = bg; q.fillRect(0, 0, k.width, k.height); q.strokeStyle = fg; q.lineWidth = k.height * .06; q.strokeRect(k.height * .08, k.height * .08, k.width - k.height * .16, k.height * .84); let s = k.height * .6; do { q.font = `${s}px "Bowlby One","Arial Black",sans-serif`; s *= .94; } while (q.measureText(txt).width > k.width * .86); q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, k.width / 2, k.height * .53); const m = new T.Mesh(new T.PlaneGeometry(wd, h), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k) })); m.position.set(X(x), y, Z(y0s(z))); m.rotation.y = ry; g.add(m); };
+  const y0s = z => z, lampe = (x, y, h, s = 3.4) => { const a = X(x), b = Z(y); add(flat, cyl, DARK, a, h - .5, b, .035, 1, .035); add(flat, con, GREEN, a, h - 1.1, b, .55, .42, .55); add(flat, sph, LIT, a, h - 1.3, b, .2); glow(a, h - 1.35, b, s, 0xffb050, g); };
+  // Treppe: n Stufen, jede höchstens 20 cm, damit man einfach hochlaufen kann
+  const treppe = (x0, y0, x1, y1, dir, a, b, m = STEEL) => { const n = Math.ceil(Math.abs(b - a) / .19 - .01); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = a + (b - a) * (i + 1) / (n + (b < a ? 0 : 0)), r = dir === 'x' ? [x0 + (x1 - x0) * t0, y0, x0 + (x1 - x0) * t1, y1] : [x0, y0 + (y1 - y0) * t0, x1, y0 + (y1 - y0) * t1]; const q = [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])]; bk(...q, h, { nav: 2 }); B(m, ...q, 0, h - .05); B(GOLD, ...q, h - .05, h); } };
 
-  /* ---- Rote und blaue Seite, Deckung ---- */
-  both(s => {
-    const C = s < 0 ? RED : BLUE;
-    for (const z of [-19, -7]) { block(s * 12.5, z, 1.7, 8, 1.05, { belt: s * (z < -10 ? 1 : -1) * 1.7 }); add(w, box, TIN, s * 12.5, .45, z, 1.5, .9, 7.9); add(w, box, BELT, s * 12.5, .98, z, 1.5, .12, 8); both(q => add(w, box, C, s * 12.5 + q * .82, .92, z, .12, .22, 8)); for (let k = -3; k <= 3; k += 2) add(w, box, DARK, s * 12.5, .2, z + k, 1.7, .4, .3); }
-    for (const z of [-20.5, -3.5]) { block(s * 18.8, z, 1.4, 6, 3.4); for (const y of [.1, 1.15, 2.2, 3.3]) add(w, box, WOOD, s * 18.8, y, z, 1.4, .12, 6); both(q => add(w, box, WOOD, s * 18.8, 1.7, z + q * 2.95, 1.4, 3.4, .14)); add(w, box, WOOD, s * 18.8, 1.7, z, .08, 3.2, 5.9);
-      for (let i = 0; i < 21; i++) { const a = (i * 7 + (z < -10 ? 3 : 0)) % 5, y = [.16, 1.21, 2.26][i % 3], zz = z - 2.4 + (i / 3 | 0) * .8, q = i % 2 ? .33 : -.33, m = [RED, BLUE, GOLD, PINE, M(0x7a49b8)][a]; if (a === 0) add(w, sph, m, s * 18.8 + q, y + .3, zz, .3); else if (a === 1) { add(w, box, m, s * 18.8 + q, y + .25, zz, .5, .3, .55); add(w, box, m, s * 18.8 + q, y + .5, zz - .1, .4, .25, .25); for (const o of [-.18, .18]) add(w, cyl, DARK, s * 18.8 + q, y + .1, zz + o, .1, .56, .1, 0, 0, PI / 2); } else if (a === 2) { add(w, sph, KRAFT, s * 18.8 + q, y + .25, zz, .24, .27, .2); add(w, sph, KRAFT, s * 18.8 + q, y + .6, zz, .18); both(e => add(w, sph, KRAFT, s * 18.8 + q, y + .74, zz + e * .13, .07)); } else add(w, box, m, s * 18.8 + q, y + .28, zz, .5, .52, .5); } }
-    block(s * 22.4, -12, 1, 5.4, 1.15); for (let k = -2; k <= 2; k++) { add(w, box, C, s * 22.4, .55, -12 + k * 1.08, .96, 1.1, 1); add(w, box, WHITE, s * 22.4, .55, -12 + k * 1.08, .98, 1.12, .18); add(w, box, WHITE, s * 22.4, .55, -12 + k * 1.08, .2, 1.12, 1.02); }
-    gift(s * 5.4, -4.2, 1.7, C, GOLD); gift(s * 7, -3.6, 1.1, PINE, WHITE); gift(s * 8.6, -24, 1.6, C, WHITE); gift(s * 23.4, -2.5, 1.5, C, GOLD); gift(s * 22.6, -21.5, 1.2, PINE, GOLD); gift(s * 9.4, 4.6, 1.5, C, GOLD); gift(s * 14, 3.4, 1.1, M(0x7a49b8), WHITE);
-    both(q => add(w, cyl, C, s * 26.6, 7.6, -15 + q * 3.4, .06, 2.4, .06)); add(w, box, C, s * 21.8, .035, -12, .3, .02, 30);
-    // Hof
-    block(s * 5.8, 13.4, 2.4, 1.2, 1.1); add(w, box, HAY, s * 5.8, .5, 13.4, 2.4, 1, 1.2); for (const o of [-.6, .6]) add(w, box, BROWN, s * 5.8 + o, .51, 13.4, .1, 1.03, 1.23); add(w, low, SN, s * 5.8, 1.02, 13.4, 1.2, .12, .55);
-    snow(s * 20, 20.5, 5, 1); snow(s * 11.8, 23, 1, 4);
-    block(s * 14, 14.4, 2, 4.2, 1.2); sleigh(s * 14, 14.4, C);
-    obs.push({ x: s * 23.6, z: 12.6, r: .5, h: 5 }); tree(s * 23.6, 12.6, 1.5, w); obs.push({ x: s * 24, z: 24.4, r: .5, h: 5 }); tree(s * 24, 24.4, 1.8, w);
-    obs.push({ x: s * 10.4, z: 11.2, r: .25, h: 4 }); add(w, cyl, DARK, s * 10.4, 1.7, 11.2, .09, 3.4, .09); add(w, box, LIT, s * 10.4, 3.6, 11.2, .45, .6, .45); add(w, con, DARK, s * 10.4, 4.05, 11.2, .45, .35, .45); glow(s * 10.4, 3.6, 11.2, 3.4, 0xffa040, g);
-    for (let z = 10; z <= 27; z += 1.5) { add(w, box, RED, s * 27.6, .5, z, .22, 1, .22); add(w, sph, SN, s * 27.6, 1.05, z, .2); } add(w, box, SN, s * 27.6, .7, 18.5, .12, .14, 17);
-  });
-  for (let x = -27; x <= 27; x += 1.5) { add(w, box, RED, x, .5, 27.9, .22, 1, .22); add(w, sph, SN, x, 1.05, 27.9, .2); } add(w, box, SN, 0, .7, 27.9, 55, .14, .12);
-  bench(0, -23.2); bench(0, 3.6);
-  function bench(x, z) { block(x, z, 5.6, 1.3, 1.1); add(w, box, WOOD, x, 1, z, 5.6, .2, 1.3); both(s => add(w, box, WOOD, x + s * 2.4, .45, z, .3, .9, 1.1)); add(w, box, KRAFT, x, .4, z, 4.4, .7, .9); add(w, cyl, RED, x - 1.6, 1.25, z, .16, .9, .16, 0, 0, PI / 2); add(w, cyl, GOLD, x - .2, 1.2, z + .2, .1, .8, .1, 0, .5, PI / 2); add(w, box, PINE, x + 1.5, 1.3, z, .5, .4, .5); }
-  function gift(x, z, s, m, rb) { block(x, z, s, s, s); add(w, box, m, x, s / 2, z, s); add(w, box, rb, x, s / 2, z, s * 1.02, s * 1.02, s * .2); add(w, box, rb, x, s / 2, z, s * .2, s * 1.02, s * 1.02); both(q => add(w, sph, rb, x + q * .2 * s, s * 1.08, z, .2 * s, .12 * s, .12 * s, 0, 0, -q * .5)); }
-  function snow(x, z, wd, d) { block(x, z, wd, d, 1.15); add(w, box, SN, x, .5, z, wd, 1, d); const n = Math.ceil(Math.max(wd, d) / .8); for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5; add(w, low, SN, x + (wd > d ? t * wd : 0), .9, z + (wd > d ? 0 : t * d), wd > d ? .56 : .47, .32, wd > d ? .47 : .56); } }
-  function sleigh(x, z, m) { add(w, box, m, x, .7, z + .1, 1.5, .55, 3); add(w, box, m, x, 1.05, z + 1.5, 1.5, .9, .3, -.25); add(w, box, m, x, .95, z - 1.5, 1.4, .5, .25, .5); add(w, box, GOLD, x, 1, z + .1, 1.6, .08, 3.05); add(w, sph, BROWN, x, 1, z + .8, .6, .55, .6); both(s => { add(w, box, GOLD, x + s * .65, .12, z, .1, .1, 3.8); add(w, cyl, GOLD, x + s * .65, .42, z - 2, .06, .7, .06, -.7); both(q => add(w, cyl, GOLD, x + s * .65, .3, z + q, .05, .4, .05)); }); }
+  /* ---- Montagehalle: Laufband im Kreis, drei Trichter ---- */
+  const V = 1.5, BH = .5, band = (x0, y0, x1, y1, bx, bz) => { bk(x0, y0, x1, y1, BH, { bx: bx * V, belt: bz * V }); B(TIN, x0 + 2, y0 + 2, x1 - 2, y1 - 2, 0, BH - .1); B(BELT, x0 + 3, y0 + 3, x1 - 3, y1 - 3, BH - .1, BH); if (bx && !bz) { B(GOLD, x0, y0, x1, y0 + 4, BH - .22, BH + .04); B(GOLD, x0, y1 - 4, x1, y1, BH - .22, BH + .04); } if (bz && !bx) { B(GOLD, x0, y0, x0 + 4, y1, BH - .22, BH + .04); B(GOLD, x1 - 4, y0, x1, y1, BH - .22, BH + .04); } };
+  band(947, 655, 1263, 712, 1, 0); band(1263, 712, 1320, 1046, 0, 1); band(947, 1046, 1263, 1103, -1, 0); band(890, 712, 947, 1046, 0, -1); band(1263, 655, 1320, 712, .7, .7); band(1263, 1046, 1320, 1103, -.7, .7); band(890, 1046, 947, 1103, -.7, -.7); band(890, 655, 947, 712, .7, -.7); band(1160, 562, 1205, 655, 0, 1); band(1007, 1103, 1053, 1200, 0, 1);
+  for (const [x, y, m] of [[1182, 683, RED], [919, 861, GREEN], [1030, 1074, BLUE]]) { bk(x - 31, y - 31, x + 31, y + 31, 2.5); const a = X(x), b = Z(y); add(w, box, STEEL, a, 1.65, b, 1.98, 1.3, 1.98); for (const s of [-1, 1]) for (const u of [-1, 1]) add(w, box, TIN, a + s * .9, .8, b + u * .9, .18, 1.6, .18); add(w, box, m, a, 2.35, b, 2.06, .16, 2.06); add(w, new T.CylinderGeometry(1.25, .75, 1, 4, 1).rotateY(PI / 4), STEEL, a, 2.95, b); add(w, sph, M(0xff3b3b, 0xaa1111), a + .7, 2.52, b + .7, .12); for (const s of [-1, 1]) { add(w, box, DARK, a + s, 1.02, b, .03, .34, 1.4); add(w, box, DARK, a, 1.02, b + s, 1.4, .34, .03); } }
+  // Kontrollstand, Treppe, Steg
+  bk(1034, 795, 1178, 925, 2); B(STEEL, 1034, 795, 1178, 925, 1.84, 2); B(TIN, 1040, 801, 1172, 919, 0, 1.84); B(GOLD, 1034, 795, 1178, 799, 1.7, 2.02); B(GOLD, 1034, 921, 1178, 925, 1.7, 2.02); B(GOLD, 1034, 795, 1038, 925, 1.7, 2.02);
+  for (const [x, y] of [[1036, 797], [1106, 797], [1176, 797], [1036, 923], [1106, 923], [1176, 923], [1036, 860]]) add(w, cyl, RED, X(x), 2.45, Z(y), .04, .9, .04); B(RED, 1034, 796, 1178, 798, 2.86, 2.92); B(RED, 1034, 922, 1178, 924, 2.86, 2.92); B(RED, 1035, 796, 1037, 924, 2.86, 2.92);
+  crate(1042, 803, 1076, 837, 1.05, 2); crate(1042, 884, 1076, 918, 1.05, 2); crate(1136, 803, 1164, 831, .8, 2); bk(1128, 896, 1172, 918, 3); B(TIN, 1128, 896, 1172, 918, 2, 2.8); B(DARK, 1130, 897, 1170, 912, 2.8, 2.9); for (let i = 0; i < 6; i++) add(w, sph, [RED, GOLD, PINE][i % 3], X(1134 + i * 6.5), 2.93, Z(903), .06);
+  treppe(1178, 832, 1240, 882, 'x', 2.18, 1.1); bk(1240, 828, 1374, 886, 1.1); bk(1374, 828, 1573, 886, 1.1, { nav: 2 }); B(STEEL, 1240, 830, 1573, 884, 1.02, 1.1); B(GOLD, 1240, 828, 1573, 831, .94, 1.13); B(GOLD, 1240, 883, 1573, 886, .94, 1.13); B(TIN, 1240, 832, 1260, 882, 0, 1.02); B(TIN, 1323, 832, 1573, 882, 0, 1.02); treppe(1640, 828, 1573, 886, 'x', 0, 1.1);
+  treppe(840, 690, 890, 605, 'z', 0, 1.1); bk(840, 562, 890, 605, 1.1, { nav: 2 }); B(STEEL, 840, 562, 890, 605, 0, 1.1); treppe(1220, 562, 1318, 605, 'x', 0, 1.1); bk(1318, 562, 1374, 605, 1.1, { nav: 2 }); B(STEEL, 1318, 562, 1374, 605, 0, 1.1); gift(1356, 578, .8, BLUE, WHITE, 1.1); gift(858, 578, .8, RED, GOLD, 1.1);
+  crate(905, 564, 946, 605); crate(951, 564, 992, 605); crate(1174, 1158, 1214, 1198); crate(1219, 1158, 1259, 1198, 2.1); bk(897, 1168, 943, 1198, 1); B(TIN, 897, 1168, 943, 1198, 0, .85); B(RED, 899, 1170, 941, 1196, .85, 1); add(w, cyl, STEEL, X(908), 1.3, Z(1183), .09, .7, .09);
+  for (const [x, y] of [[930, 780], [1290, 780], [930, 1000], [1290, 1000], [1106, 625], [1106, 1145]]) lampe(x, y, 7.4, 4.2);
+  sign('SANTAS FABRIK', 7, 1.3, '#c93024', '#fff5e1', 1106, 5.4, 565.5); sign('LADERAMPE', 3.4, .75, '#2f6fd6', '#fff5e1', 1106, 3.55, 1196.5, PI); sign('STALL', 2.2, .65, '#b5443a', '#fff5e1', 843.5, 2.75, 861, PI / 2); sign('PACKRAUM', 2.9, .7, '#7a49b8', '#fff5e1', 1370.5, 4.2, 857, -PI / 2); sign('KOHLE', 2.2, .6, '#3a3450', '#fff5e1', 1370.5, 3.15, 1132, -PI / 2);
+  for (const y of [640, 760, 1000, 1120]) { B(RED, 840, y - 6, 846, y + 6, 0, 7.4, flat); B(RED, 1368, y - 6 + (y === 640 ? 90 : 0), 1374, y + 6 + (y === 640 ? 90 : 0), 0, 7.4, flat); }
 
-  /* ---- Stall mit den Rentieren ---- */
-  for (const [x, z, a, b] of [[0, 26.6, 17, .4], [-5.4, 17.5, 6.2, .4], [5.4, 17.5, 6.2, .4], [-8.5, 24.4, .4, 4.6], [8.5, 24.4, .4, 4.6], [-8.5, 18, .4, 1], [8.5, 18, .4, 1]]) { block(x, z, a, b, 5); add(w, box, BARN, x, 2.4, z, a, 4.8, b); }
-  both(s => { add(w, box, BARN, s * 8.5, 4.2, 20.3, .4, 1.4, 4.4); add(w, box, WHITE, s * 8.5, 3.5, 20.3, .5, .2, 3.8); add(w, box, WHITE, s * 2.35, 2, 17.5, .22, 4, .5); for (const o of [4, 6.6]) add(w, box, WHITE, s * o, 1.6, 17.28, .14, 2.6, .1, 0, 0, s * .7); });
-  add(w, box, BARN, 0, 4.4, 17.5, 4.8, .8, .4); add(w, box, WHITE, 0, 3.95, 17.5, 4.9, .2, .5);
-  const gab = new T.ExtrudeGeometry(new T.Shape([new T.Vector2(-8.7, 0), new T.Vector2(8.7, 0), new T.Vector2(0, 3.6)]), { depth: .35, bevelEnabled: false }); add(w, gab, BARN, 0, 4.8, 17.3); add(w, gab, BARN, 0, 4.8, 26.4);
-  both(s => { add(air, box, WOOD, s * 4.6, 6.5, 22, 10.1, .2, 10.6, 0, 0, -s * .39); add(air, box, SN, s * 4.7, 6.78, 22, 10.4, .34, 11, 0, 0, -s * .39); });
-  sign('RENTIERSTALL', 6, 1.2, '#fff3d6', '#a8342f', 0, 6.1, 17.2, PI);
-  add(w, box, HAY, 0, .03, 22, 16.6, .06, 8.6); add(w, sph, LIT, 0, 4.1, 20.5, .22); glow(0, 4.1, 20.5, 5, 0xffb050, g);
-  block(0, 24.7, 16.6, 3.6, 2.3); add(w, box, BROWN, 0, 1.15, 22.9, 16.6, .14, .14); add(w, box, BROWN, 0, .6, 22.9, 16.6, .14, .14); for (let i = 0; i <= 6; i++) { add(w, box, BROWN, -8.3 + i * 2.77, .7, 22.9, .2, 1.4, .2); if (i && i < 6) add(w, box, BROWN, -8.3 + i * 2.77, .6, 24.7, .1, 1.1, 3.4); }
-  // Mein eigenes Leitren: Köbi mit Treichel, Blumenkranz und Lichterkette im Geweih, wie beim Alpaufzug
-  ['Vreni', 'Hansli', 'Köbi', 'Rösli', 'Fritzli', 'Trudi'].forEach((n, i) => { const x = -6.92 + i * 2.77, star = n === 'Köbi'; deer(x, 24.9, star); sign(n, 1.5, .42, star ? '#ffcc3d' : '#fff3d6', '#5a3420', x, .9, 22.78, PI); });
-  function deer(x, z, star) {
-    const b = new T.Group(); b.position.set(x, 0, z); w.add(b); const m = star ? M(0xa0683f) : FUR;
-    add(b, sph, m, 0, 1.05, .1, .42, .42, .75); add(b, sph, WHITE, 0, .95, .72, .26, .24, .2); add(b, sph, WHITE, 0, 1.2, .85, .09); for (const s of [-1, 1]) for (const q of [-.4, .5]) { add(b, cyl, m, s * .22, .4, q, .075, .8, .075); add(b, cyl, DARK, s * .22, .06, q, .085, .12, .085); }
-    add(b, cyl, m, 0, 1.4, -.6, .17, .7, .17, -.5);
+  // Tannengirlande mit Lichtern rund um die Halle
+  { const v = [], cl = [], q = new T.Color(), gir = (ax, c, a, b, n) => { const m = Math.round((b - a) * S / 2.2), L = (b - a) / m; for (let i = 0; i < m; i++) for (let k = 0; k < 6; k++) { const t = (k + .5) / 6, p = a + (i + t) * L, y = 4.75 - Math.sin(t * PI) * .5, x = ax ? X(c) + n * .16 : X(p), z = ax ? Z(p) : Z(c) + n * .16; add(flat, low, PINE, x, y, z, ax ? .14 : .26, .15, ax ? .26 : .14, 0, k); if (k % 2) { v.push(x + (ax ? n * .16 : 0), y - .1, z + (ax ? 0 : n * .16)); q.set([0xffd060, 0xff6a6a, 0x8fd8ff, 0xa8ffa8][(i + k) % 4]); cl.push(q.r, q.g, q.b); } if (!k) { add(flat, sph, RED, ax ? x + n * .08 : X(a + i * L), 4.72, ax ? Z(a + i * L) : z + n * .08, .17); } } };
+    gir(0, 562, 846, 960, 1); gir(0, 562, 1240, 1368, 1); gir(0, 1200, 846, 1368, -1); gir(1, 840, 566, 1196, 1); gir(1, 1374, 566, 800, -1); gir(1, 1374, 915, 1196, -1); gir(0, 1215, 846, 1368, 1); gir(0, 281, 1160, 1372, 1);
+    const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(v, 3)); ge.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); g.add(new T.Points(ge, new T.PointsMaterial({ size: .26, vertexColors: true, transparent: true, depthWrite: false }))); }
+
+  /* ---- Büro und Archiv ---- */
+  const regal = (x0, y0, x1, y1, h, seed) => { bk(x0, y0, x1, y1, h); B(WOOD, x0, y0, x1, y1, 0, .12); B(WOOD, x0, y0, x1, y1, h - .1, h); const lx = x1 - x0 > y1 - y0, n = Math.round((lx ? x1 - x0 : y1 - y0) / 6), rows = Math.max(1, Math.floor((h - .2) / .62)); B(EDGE, lx ? x0 : (x0 + x1) / 2 - 2, lx ? (y0 + y1) / 2 - 2 : y0, lx ? x1 : (x0 + x1) / 2 + 2, lx ? (y0 + y1) / 2 + 2 : y1, 0, h); for (const e of [0, 1]) B(WOOD, lx ? (e ? x1 - 3 : x0) : x0, lx ? y0 : (e ? y1 - 3 : y0), lx ? (e ? x1 : x0 + 3) : x1, lx ? y1 : (e ? y1 : y0 + 3), 0, h);
+    for (let r = 0; r < rows; r++) { const yy = .12 + r * (h - .2) / rows; if (r) B(WOOD, x0, y0, x1, y1, yy - .05, yy + .02); for (let i = 1; i < n - 1; i++) { const v = (i * 7 + r * 13 + seed) % 11; if (v === 3) continue; const hh = .34 + (v % 4) * .05, p = (lx ? x0 : y0) + i * 6; B([RED, GREEN, BLUE, GOLD, VIO, KRAFT, LEATHER][v % 7], lx ? p : x0 + 4, lx ? y0 + 4 : p, lx ? p + 5 : x1 - 4, lx ? y1 - 4 : p + 5, yy + .02, yy + .02 + hh); } } };
+  regal(1178, 281, 1342, 312, 2.6, 1); regal(1345, 300, 1374, 398, 2.6, 5); regal(1010, 287, 1034, 405, 2.6, 2); regal(975, 287, 998, 405, 2.6, 8); regal(1206, 519, 1300, 546, 1, 4); crate(1168, 514, 1202, 546, .95);
+  bk(1062, 281, 1148, 326, 2.4); B(M(0xd8cfc4), 1062, 281, 1148, 322, 0, 2.2); B(M(0xb98d74), 1066, 281, 1144, 312, 2.2, 4.2); B(WOOD, 1056, 281, 1154, 328, 2.1, 2.28); B(DARK, 1080, 300, 1130, 323.5, .1, 1.4); for (const x of [1084, 1106, 1126]) add(w, cyl, BROWN, X(x), .25, Z(318), .1, .8, .1, 0, .3, PI / 2); const fire = [0, 1, 2].map(i => add(g, con, M([0xff7a1e, 0xffc23a, 0xff9a2a][i], [0xc04000, 0xb07000, 0xc05800][i]), X(1094 + i * 12), .6, Z(320), .24, .7, .18)), fg = glow(X(1106), .9, Z(330), 4.5, 0xff8a30, g); anim.push(t => { fire.forEach((f, i) => { f.scale.y = .6 + .22 * Math.sin(t * 11 + i * 2.1); f.rotation.z = Math.sin(t * 7 + i) * .12; }); fg.scale.setScalar(4.4 + .4 * Math.sin(t * 9)); }); for (const x of [1076, 1092, 1122, 1138]) { add(w, box, RED, X(x), 1.85, Z(330), .22, .42, .12); add(w, box, WHITE, X(x), 2.08, Z(330), .26, .12, .15); }
+  bk(1180, 378, 1288, 425, 1.05); B(WOOD, 1180, 378, 1288, 425, .93, 1.05); B(BROWN, 1184, 382, 1210, 421, 0, .93); B(BROWN, 1258, 382, 1284, 421, 0, .93); B(BROWN, 1184, 416, 1284, 421, .2, .93); B(WHITE, 1222, 390, 1248, 408, 1.05, 1.09); B(GREEN, 1262, 390, 1276, 406, 1.05, 1.13); add(w, cyl, GOLD, X(1196), 1.25, Z(396), .05, .4, .05); add(w, con, GREEN, X(1196), 1.5, Z(396), .22, .24, .22); glow(X(1196), 1.4, Z(396), 1.8, 0xffc060, g);
+  // Santa sitzt am Schreibtisch und winkt
+  bk(1212, 338, 1262, 376, 2.3); { const s = new T.Group(); s.position.set(X(1236), .5, Z(360)); w.add(s); add(s, box, LEATHER, 0, .7, -.45, 1.3, 1.9, .25); add(s, box, LEATHER, 0, 0, 0, 1.3, .5, 1); add(s, sph, RED, 0, .7, 0, .58, .62, .48); add(s, cyl, DARK, 0, .6, 0, .59, .13, .5); add(s, box, GOLD, 0, .6, .48, .2, .18, .06); add(s, sph, SKIN, 0, 1.48, 0, .3); add(s, sph, BEARD, 0, 1.27, .16, .32, .31, .21); add(s, sph, SKIN, 0, 1.48, .3, .07); both(q => { add(s, sph, DARK, q * .12, 1.56, .26, .035); add(s, sph, BEARD, q * .1, 1.38, .3, .12, .05, .05); }); add(s, cyl, WHITE, 0, 1.68, 0, .32, .12, .32); add(s, con, RED, .06, 1.96, 0, .27, .55, .27, 0, 0, -.25); add(s, sph, WHITE, .19, 2.22, 0, .09); add(s, cyl, RED, -.5, .8, .2, .12, .6, .12, .9, 0, .3);
+    const a = new T.Group(); a.position.set(X(1236) + .48, 1.5, Z(360) + .05); add(a, cyl, RED, 0, .3, 0, .12, .6, .12); add(a, cyl, WHITE, 0, .6, 0, .14, .1, .14); add(a, sph, WHITE, 0, .74, 0, .14); g.add(a); anim.push(t => { a.rotation.z = -.55 + Math.sin(t * 5) * .28 * (Math.sin(t * .7) > -.2 ? 1 : .1); }); }
+  const sessel = (x, y, ry) => { const s = new T.Group(); s.position.set(X(x), 0, Z(y)); s.rotation.y = ry; w.add(s); add(s, box, LEATHER, 0, .35, 0, 1.2, .45, 1.1); add(s, box, LEATHER, 0, .8, -.45, 1.2, .9, .28); both(q => add(s, box, LEATHER, q * .52, .62, .05, .22, .45, 1)); add(s, box, GOLD, 0, .1, 0, 1, .1, .9); rd(x, y, .62, 1.05); };
+  sessel(918, 362, .75); sessel(964, 520, PI); rd(882, 322, .85, .95); { const s = new T.Group(); s.position.set(X(882), 0, Z(322)); s.rotation.y = .75; w.add(s); add(s, box, WOOD, 0, .88, 0, 2.3, .12, 1.1); both(q => add(s, box, BROWN, q * .95, .42, 0, .15, .85, 1)); add(s, cyl, WHITE, 0, .97, 0, .1, 1.3, .1, 0, 0, PI / 2); add(s, box, GOLD, .7, 1, .25, .3, .08, .3); }
+  bk(848, 522, 922, 546, .9); B(WOOD, 848, 522, 922, 546, .78, .9); B(BROWN, 852, 526, 918, 544, 0, .78); for (const [x, y] of [[942, 302], [860, 384], [1356, 440]]) { rd(x, y, .3, 1.5); add(w, cyl, GOLD, X(x), .75, Z(y), .05, 1.5, .05); add(w, cyl, GOLD, X(x), .05, Z(y), .26, .08, .26); add(w, con, M(0xfff0c0, 0x8a6020), X(x), 1.6, Z(y), .34, .42, .34); glow(X(x), 1.6, Z(y), 2.8, 0xffc060, g); } gift(1030, 524, .6, RED, GOLD); gift(1048, 532, .42, GREEN, WHITE);
+  add(w, new T.TorusGeometry(.55, .17, 8, 18), PINE, X(1336), 2.1, Z(543)); for (let i = 0; i < 9; i++) add(w, sph, i % 2 ? RED : GOLD, X(1336) + Math.cos(i * .7) * .55, 2.1 + Math.sin(i * .7) * .55, Z(538), .09); sign('BÜRO', 2, .6, '#c93024', '#fff5e1', 1106, 3.6, 544, PI); lampe(1106, 430, 4.2); lampe(918, 430, 4.2);
+
+  /* ---- Laderampe mit Schlitten, dahinter die Winternacht ---- */
+  for (const a of [[1182, 1230, 1222, 1270], [1227, 1230, 1267, 1270], [1323, 1405, 1363, 1445], [1278, 1449, 1318, 1489], [1233, 1449, 1273, 1489]]) crate(...a); crate(1323, 1362, 1363, 1402, 2.1); crate(1323, 1449, 1363, 1489, 2.1); bk(907, 1222, 992, 1262, .95); B(WOOD, 907, 1222, 992, 1262, .8, .95); B(BROWN, 912, 1226, 922, 1258, 0, .8); B(BROWN, 977, 1226, 987, 1258, 0, .8);
+  { const s = new T.Group(); s.position.set(X(965), 0, Z(1408)); s.rotation.y = PI / 2 - .5; w.add(s); add(s, box, RED, 0, .7, .1, 1.7, .55, 3); add(s, box, RED, 0, 1.05, 1.5, 1.7, .95, .3, -.25); add(s, box, RED, 0, .95, -1.5, 1.6, .5, .25, .5); add(s, box, GOLD, 0, 1, .1, 1.8, .08, 3.05); add(s, box, LEATHER, 0, .95, .7, 1.4, .3, .7); add(s, box, LEATHER, 0, .95, -.5, 1.4, .3, .6); both(q => { add(s, box, GOLD, q * .75, .12, 0, .1, .1, 3.8); add(s, cyl, GOLD, q * .75, .42, -2, .06, .7, .06, -.7); both(u => add(s, cyl, GOLD, q * .75, .3, u, .05, .4, .05)); }); rd(938, 1394, .95, 1.15); rd(972, 1412, .95, 1.15); rd(1000, 1427, .85, 1.15); }
+  for (const x of [880, 1330]) lampe(x, 1300, 5.2); lampe(1106, 1420, 5.2, 4); add(g, box, SN, 0, -.05, Z(1530) + 14, 60, .16, 28); for (let i = 0; i < 9; i++) tree(-11 + i * 2.8, Z(1590) + (i * 5 % 4) * 2.2, 1.5 + (i * 3 % 4) * .35, flat); for (let i = 0; i < 8; i++) add(flat, low, SN, X(1028) + i * .72, .12, Z(1524) + (i % 3) * .2, .7, .3, .5, 0, i); for (const x of [1028, 1186]) for (let k = 0; k < 9; k++) add(flat, cyl, k % 2 ? RED : WHITE, X(x), .25 + k * .5, Z(1500), .2, .5, .2);
+
+  /* ---- Rentierstall und Heudepot ---- */
+  for (const y of [702, 812, 925, 1035]) { bk(286, y - 4, 416, y + 4, 1.45); B(WOOD, 286, y - 3, 414, y + 3, 0, 1.3); B(WHITE, 286, y - 4, 416, y + 4, 1.3, 1.45); }
+  for (const [a, b] of [[595, 616], [681, 725], [789, 836], [902, 948], [1012, 1057], [1121, 1143]]) { bk(411, a, 421, b, 1.45); B(WOOD, 412, a, 420, b, 0, 1.3); B(WHITE, 411, a, 421, b, 1.3, 1.45); }
+  const ballen = (x0, y0, x1, y1, h) => { bk(x0, y0, x1, y1, h); const n = Math.max(1, Math.round((y1 - y0) / 42)), r = Math.round(h / .8); for (let i = 0; i < n; i++) for (let k = 0; k < r; k++) { const a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n; B(HAY, x0 + k * 2, a + 1, x1 - k * 2, b - 1, k * h / r, (k + 1) * h / r - .03); for (const q of [.3, .7]) B(BROWN, x0 + (x1 - x0) * q - 1.5 + k, a + .6, x0 + (x1 - x0) * q + 1.5 + k, b - .6, k * h / r, (k + 1) * h / r); } };
+  ballen(555, 697, 636, 822, 1.6); ballen(555, 937, 636, 1040, 1.6); ballen(640 - 44, 1044, 636, 1080, .8); for (const [a, b] of [[705, 822], [937, 1035]]) { bk(538, a, 546, b, 1.1); for (const y of [.45, .95]) B(BROWN, 540, a, 544, b, y - .08, y + .08); for (let y = a; y <= b; y += (b - a) / 3) B(BROWN, 538, y - 3, 546, y + 3, 0, 1.15); }
+  for (const y of [597, 1111]) { bk(443, y, 535, y + 30, .8); B(BROWN, 443, y, 535, y + 30, 0, .7); B(M(0x8fd0f0, 0x204050), 447, y + 4, 531, y + 26, .7, .74); } for (const [x, y, s] of [[340, 645, 1.7], [330, 975, 1.4], [340, 1095, 1.8], [330, 760, 1.3], [590, 1105, 1]]) add(w, low, HAY, X(x), .1, Z(y), s, .4, s * .9, 0, x);
+  // Ein eigenes Leitrentier: Köbi mit Treichel, Blumenkranz und Lichterkette im Geweih, wie beim Alpaufzug
+  [['Vreni', 648], ['Köbi', 757], ['Rösli', 980], ['Trudi', 1089]].forEach(([n, y]) => { deer(X(345), Z(y), n === 'Köbi'); rd(338, y, .62, 1.75); sign(n, 1.3, .38, n === 'Köbi' ? '#f4b62a' : '#fff5e1', '#1d172b', 423, .85, y + (n === 'Köbi' || n === 'Rösli' ? -52 : 54), PI / 2); });
+  function deer(x, z, star) { const dg = new T.Group(), b = new T.Group(); dg.position.set(x, 0, z); dg.rotation.y = -PI / 2; g.add(dg); b.position.copy(dg.position); b.rotation.copy(dg.rotation); w.add(b); const m = star ? M(0xa0683f) : FUR;
+    add(b, sph, m, 0, 1.05, .1, .42, .42, .75); add(b, sph, WHITE, 0, .95, .72, .26, .24, .2); add(b, sph, WHITE, 0, 1.2, .85, .09); for (const s of [-1, 1]) for (const q of [-.4, .5]) { add(b, cyl, m, s * .22, .4, q, .075, .8, .075); add(b, cyl, DARK, s * .22, .06, q, .085, .12, .085); } add(b, cyl, m, 0, 1.4, -.6, .17, .7, .17, -.5);
     const hd = new T.Group(), hs = new T.Group(); add(hs, sph, m, 0, 0, 0, .22, .23, .26); add(hs, sph, WHITE, 0, -.08, -.28, .13, .12, .16); add(hs, sph, DARK, 0, -.05, -.44, .055, .045, .04); both(s => { add(hs, sph, DARK, s * .13, .07, -.19, .035); add(hs, sph, m, s * .26, .12, .06, .13, .06, .05, 0, 0, s * .4); add(hs, cyl, BROWN, s * .16, .4, .08, .03, .5, .03, 0, 0, -s * .35); add(hs, cyl, BROWN, s * .33, .62, .04, .025, .36, .025, -.3, 0, -s * .7); add(hs, cyl, BROWN, s * .2, .68, .1, .025, .3, .025, .3, 0, s * .25); });
     if (star) { add(hs, new T.TorusGeometry(.24, .06, 6, 16), PINE, 0, -.05, .16, 1, 1, 1, .3); for (let i = 0; i < 8; i++) add(hs, sph, [RED, WHITE, GOLD][i % 3], Math.cos(i * .785) * .26, -.05 + Math.sin(i * .785) * .26, .12, .06); add(b, box, GOLD, 0, .98, -.82, .3, .34, .24); add(b, cyl, BROWN, 0, 1.25, -.72, .24, .07, .24, -.5); }
-    bakeWorld(hs, hd); hd.position.set(x, 1.85, z - .82); g.add(hd); if (star) for (let i = 0; i < 6; i++) glow((i % 2 ? .3 : -.3) * (.7 + i * .08), .3 + i * .09, .05, .28, [0xffd060, 0x7fd0ff, 0x9dff9d][i % 3], hd);
-    const o = x * 1.7; anim.push(t => { const eat = Math.sin(t * .35 + o) > .55 ? 1 : 0; hd.userData.e = (hd.userData.e || 0) + (eat - (hd.userData.e || 0)) * .04; const e = hd.userData.e; hd.position.y = 1.85 - e * .75; hd.position.z = z - .82 - e * .12; hd.rotation.set(-e * .7 + Math.sin(t * (e > .5 ? 7 : 1.3) + o) * .06, Math.sin(t * .5 + o) * .4 * (1 - e), 0); });
-  }
+    bakeWorld(hs, hd); hd.position.set(0, 1.85, -.82); dg.add(hd); if (star) for (let i = 0; i < 6; i++) glow((i % 2 ? .3 : -.3) * (.7 + i * .08), .3 + i * .09, .05, .28, [0xffd060, 0x7fd0ff, 0x9dff9d][i % 3], hd);
+    const o = z * 1.7; anim.push(t => { const eat = Math.sin(t * .35 + o) > .55 ? 1 : 0; hd.userData.e = (hd.userData.e || 0) + (eat - (hd.userData.e || 0)) * .04; const e = hd.userData.e; hd.position.y = 1.85 - e * .75; hd.position.z = -.82 - e * .12; hd.rotation.set(-e * .7 + Math.sin(t * (e > .5 ? 7 : 1.3) + o) * .06, Math.sin(t * .5 + o) * .4 * (1 - e), 0); }); }
+  for (const y of [690, 861, 1050]) lampe(480, y, 4.8);
+  // Lüftungsschacht mit Ringen und Propeller im Gitter
+  for (let x = 655; x < 836; x += 26) { B(TIN, x, 830, x + 5, 833, 0, 2.25, flat); B(TIN, x, 890, x + 5, 893, 0, 2.25, flat); B(TIN, x, 830, x + 5, 893, 2.17, 2.25, flat); } glow(X(740), 1.9, Z(861), 1.6, 0x9fd0ff, g); add(flat, box, M(0xdff0ff, 0x5a7088), X(740), 2.2, Z(861), .9, .06, .5);
 
-  /* ---- Santa schaut aus dem Büro über der Packstrasse zu ---- */
-  { const s = new T.Group(); s.position.set(0, 1.1, -29.2); w.add(s); add(s, sph, RED, 0, .55, 0, .62, .65, .5); add(s, cyl, DARK, 0, .45, 0, .63, .14, .52); add(s, box, GOLD, 0, .45, .5, .22, .2, .06); add(s, sph, SKIN, 0, 1.4, 0, .32); add(s, sph, BEARD, 0, 1.18, .16, .33, .32, .22); add(s, sph, SKIN, 0, 1.4, .32, .07); both(q => { add(s, sph, DARK, q * .12, 1.48, .28, .035); add(s, sph, BEARD, q * .1, 1.3, .32, .12, .05, .05); }); add(s, cyl, WHITE, 0, 1.6, 0, .34, .12, .34); add(s, con, RED, .06, 1.9, 0, .28, .6, .28, 0, 0, -.25); add(s, sph, WHITE, .2, 2.17, 0, .09); add(s, cyl, RED, -.55, .7, .15, .13, .6, .13, .5, 0, .4);
-    const a = new T.Group(); a.position.set(.5, 1.95, -29.15); add(a, cyl, RED, 0, .3, 0, .12, .6, .12); add(a, cyl, WHITE, 0, .6, 0, .14, .1, .14); add(a, sph, WHITE, 0, .74, 0, .14); g.add(a); anim.push(t => { a.rotation.z = -.55 + Math.sin(t * 5) * .28 * (Math.sin(t * .7) > -.2 ? 1 : .1); }); }
+  /* ---- Geschenkverpackung und Sortierung ---- */
+  crate(1576, 697, 1614, 737, 2.1); crate(1576, 740, 1614, 779); crate(1576, 782, 1614, 821);
+  const tisch = (x0, y0, x1, y1, m = KRAFT) => { bk(x0, y0, x1, y1, 1); B(m, x0, y0, x1, y1, .88, 1); for (const x of [x0 + 4, x1 - 10]) for (const y of [y0 + 4, y1 - 10]) B(BROWN, x, y, x + 6, y + 6, 0, .88); B(BROWN, x0 + 6, y0 + 6, x1 - 6, y1 - 6, .25, .32); };
+  tisch(1693, 717, 1802, 783); tisch(1870, 722, 1918, 825); tisch(1710, 1057, 1820, 1098); gift(1712, 735, .5, RED, WHITE, 1); gift(1768, 738, .62, GREEN, GOLD, 1); gift(1738, 762, .4, BLUE, WHITE, 1); gift(1895, 742, .45, BLUE, GOLD, 1); gift(1892, 800, .5, VIO, WHITE, 1); for (let i = 0; i < 4; i++) gift(1728 + i * 25, 1078, .38, [GREEN, GOLD, VIO, RED][i], WHITE, 1);
+  bk(1668, 598, 1785, 652, 1.6); B(WOOD, 1668, 598, 1785, 652, 0, .2); for (let i = 0; i < 9; i++) for (const k of [0, 1]) add(w, cyl, [RED, GOLD, BLUE, GREEN, PINK, VIO][(i + k * 2) % 6], X(1677 + i * 12.4), .45 + k * .5, Z(625), .19, 1.6, .19, PI / 2);
+  bk(1800, 598, 1876, 640, 1); for (let i = 0; i < 3; i++) add(w, cyl, M(0x7fb8f0), X(1838), .3 + (i === 2 ? .45 : 0), Z(i === 2 ? 619 : 610 + i * 18), .28, 2.3, .28, 0, 0, PI / 2); rd(1903, 615, .42, 1); add(w, cyl, TIN, X(1903), .5, Z(615), .42, 1, .42); bk(1884, 638, 1918, 712, .95); add(w, cyl, RED, X(1901), .45, Z(675), .45, 2.3, .45, PI / 2); for (const q of [645, 675, 705]) add(w, cyl, GOLD, X(1901), .45, Z(q), .46, .12, .46, PI / 2);
+  bk(1868, 942, 1918, 1004, .95); add(w, cyl, PINK, X(1902), .45, Z(973), .45, 1.95, .45, PI / 2); B(PINK, 1868, 944, 1900, 1002, 0, .06); rd(1908, 878, .42, 1.9); add(w, cyl, STEEL, X(1908), .85, Z(878), .36, 1.7, .36); add(w, sph, STEEL, X(1908), 1.7, Z(878), .36); rd(1884, 1062, .8, .95); add(w, cyl, GREEN, X(1884), .45, Z(1062), .42, 2.4, .42, PI / 2, 0, .8); add(w, cyl, GOLD, X(1884), .45, Z(1062), .43, .3, .43, PI / 2, 0, .8);
+  const kiste = (x, y, s, ry) => { rd(x, y, s * .6, s); add(w, box, KRAFT, X(x), s / 2, Z(y), s, s, s, 0, ry); add(w, box, EDGE, X(x), s / 2, Z(y), s * 1.03, .1, s * 1.03, 0, ry); }; kiste(1836, 678, 1, .6); kiste(1602, 932, 1.1, .4); kiste(1834, 1033, 1, .7); crate(1665, 1059, 1703, 1098);
+  band(1742, 783, 1790, 855, 0, -1); band(1742, 920, 1790, 1008, 0, -1); band(1573, 960, 1742, 1008, 1, 0); bk(1703, 853, 1827, 922, 2.5); B(STEEL, 1735, 853, 1797, 922, 1.05, 2.3); B(VIO, 1733, 851, 1799, 924, 2.3, 2.46); for (const x of [1703, 1797]) { B(TIN, x, 860, x + 30, 915, 0, 1.6); B(GOLD, x + 2, 862, x + 28, 913, 1.6, 1.7); } B(DARK, 1742, 852, 1790, 853.5, .5, 1.05); B(DARK, 1742, 921.5, 1790, 923, .5, 1.05); add(w, sph, LIT, X(1766), 2.6, Z(887), .22); const stamp = add(g, box, RED, X(1766), 2.9, Z(887), .9, .3, .9); anim.push(t => { stamp.position.y = 2.75 + .35 * Math.abs(Math.sin(t * 2.4)); });
+  for (const [x, y] of [[1660, 760], [1840, 900], [1660, 1030], [1830, 700]]) lampe(x, y, 4.8);
 
-  /* ---- Feste Türen für die bösen Wichtel (Solo) ---- */
-  const doors = [[-26.2, -5.5, PI / 2], [26.2, -5.5, -PI / 2], [-15.4, -26.2, 0], [15.4, -26.2, 0], [-26.4, 17, PI / 2], [26.4, 17, -PI / 2]].map(([x, z, ry]) => {
-    const d = new T.Group(); d.position.set(x - Math.sin(ry) * .55, 0, z - Math.cos(ry) * .55); d.rotation.y = ry; const f = new T.Group(); d.add(f); const st = new T.Group();
-    add(st, box, DARK, 0, 1.25, -.05, 2.2, 2.5, .3); both(s => add(st, box, GOLD, s * 1.15, 1.3, .1, .25, 2.6, .4)); add(st, box, GOLD, 0, 2.65, .1, 2.6, .3, .4); add(st, sph, M(0xff3b3b, 0xaa1111), 0, 3, .1, .2); add(st, con, RED, 0, 3.35, .05, .5, .7, .3); bakeWorld(st, f);
-    const p = [-1, 1].map(s => add(d, box, M(0x7a49b8), s * .5, 1.22, .14, 1, 2.44, .1)); const gl = glow(0, 1.4, .35, 3.4, 0xff4060, d); g.add(d); const o = { x, z, ry, open: 0 };
-    anim.push((t, dt) => { o.open = Math.max(0, o.open - dt); const k = Math.min(1, o.open * 2.2); p.forEach((m, i) => { m.position.x = (i ? 1 : -1) * (.5 + k * .46); m.scale.x = 1 - k * .85; }); gl.material.opacity = .25 + k * .75; }); return o; });
+  /* ---- Lager und Kohlenecke ---- */
+  crate(1392, 732, 1436, 776, 2.1); crate(1442, 732, 1490, 776); crate(1498, 732, 1546, 776, 2.1); crate(1508, 690, 1546, 728); bk(1428, 610, 1482, 636, .8); B(KRAFT, 1428, 610, 1482, 636, 0, .3); B(KRAFT, 1432, 612, 1476, 634, .3, .55); B(KRAFT, 1430, 611, 1480, 635, .55, .8); lampe(1474, 690, 3.4);
+  for (const [x, y, h] of [[660, 1003, 2.1], [704, 1003, 1.1], [782, 1003, 2.1], [785, 1045, 1.1], [660, 1047, 1.1], [660, 1100, 2.1], [660, 1145, 1.1], [738, 1156, 1.1], [782, 1159, 2.1]]) crate(x, y, x + 39, y + 38, h); lampe(738, 1105, 3.4);
+  obs.push({ x: X(1450), z: Z(1135), r: 1.05, h: 1 }); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .15 + (i % 23) / 23 * 1.35; add(w, low, COAL, X(1450) + Math.cos(a) * r * .85, Math.max(.12, .95 - r * .7) + (i % 3) * .06, Z(1135) + Math.sin(a) * r * 1.15, .3 + (i % 4) * .05, .24, .28, i, i * 2); } for (let i = 0; i < 9; i++) add(w, low, COAL, X(1330 + (i * 17) % 60), .08, Z(1120 + (i * 23) % 70), .13, .1, .12, i); add(w, cyl, WOOD, X(1404), .75, Z(1186), .035, 1.5, .035, .2, 0, .15); add(w, box, STEEL, X(1406), .15, Z(1184), .3, .4, .06, .2); lampe(1425, 1100, 3.2, 2.6);
 
-  /* ---- Alles Unbewegte zusammenfassen ---- */
-  bakeWorld(w, g); bakeWorld(air, g, true); bakeWorld(glassW, g, true);
+  /* ---- Gänge ---- */
+  for (const [x, y] of [[700, 437], [602, 540], [602, 1200], [700, 1307], [1500, 437], [1610, 535], [1610, 1190], [1500, 1307]]) lampe(x, y, 3.1, 2.6);
+  for (const [x, y] of [[580, 415], [584, 1330], [572, 1318]]) add(w, low, HAY, X(x), .1, Z(y), .8, .35, .8, 0, x); add(w, low, SN, X(1636), .05, Z(1334), .9, .3, .8); gift(1632, 416, .45, RED, GOLD); gift(1618, 412, .32, GREEN, WHITE);
 
-  /* ---- Fliessbänder und Geschenke ---- */
-  const PAL = [0xd3202f, 0x2f6fd6, 0x1c8a5c, 0x7a49b8, 0xf0a02a].map(x => new T.Color(x)), RAW = new T.Color(0xc79a63), lines = [];
-  both(s => { for (const z of [-19, -7]) lines.push({ x: s * 12.5, z, len: 8, y: 1.04, v: s * (z < -10 ? 1 : -1) * 1.7, n: 4, s: .62, axis: 'z', no: 1 }); });
-  lines.push({ x: 0, z: -29.9, len: 52, y: 1.16, v: 1.5, n: 26, s: .62, axis: 'x', wrap: 1 }, { x: 0, z: -16.4, len: 12.4, y: 1.72, v: 1, n: 9, s: .5, axis: 'x', wrap: 1 }, { x: 0, z: -11.6, len: 12.4, y: 1.72, v: -1, n: 9, s: .5, axis: 'x', wrap: 1 });
-  add(g, box, TIN, 0, .6, -29.9, 53, 1, .9); add(g, box, BELT, 0, 1.12, -29.9, 53, .08, .8);
-  const N = lines.reduce((a, l) => a + l.n, 0) + 5, bx = new T.InstancedMesh(box, new T.MeshLambertMaterial({ color: 0xffffff }), N), r1 = new T.InstancedMesh(box, WHITE, N), r2 = new T.InstancedMesh(box, WHITE, N); for (const m of [bx, r1, r2]) { m.frustumCulled = false; g.add(m); }
-  const mt = new T.Matrix4(), set = (i, x, y, z, s, col, rib) => { mt.makeScale(s, s, s).setPosition(x, y + s / 2, z); bx.setMatrixAt(i, mt); bx.setColorAt(i, col); const k = rib ? 1 : 0; mt.makeScale(s * 1.03 * k, s * 1.03 * k, s * .22 * k).setPosition(x, y + s / 2, z); r1.setMatrixAt(i, mt); mt.makeScale(s * .22 * k, s * 1.03 * k, s * 1.03 * k).setPosition(x, y + s / 2, z); r2.setMatrixAt(i, mt); };
-  // Arbeiter: viele gleiche Wichtel, darum als Instanzen
-  const W = []; for (let i = 0; i < 13; i++) W.push([-24 + i * 4, .78, -30.75, 0, 1.2]); for (const x of [-5, -3, 3, 5]) { W.push([x, 1.42, -15.1, PI, 1.05]); W.push([x, 1.42, -12.9, 0, 1.05]); }
-  const part = (geo, m) => { const o = new T.InstancedMesh(geo, m, W.length * 2); o.frustumCulled = false; g.add(o); return o; }, pBody = part(con, M(0x2f8f5f)), pHat = part(con, RED), pHead = part(sph, SKIN), pBeard = part(sph, WHITE), pHand = part(sph, WHITE), pBrim = part(cyl, WHITE), qq = new T.Quaternion(), vv = new T.Vector3(), ss = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
-  const put = (m, i, wk, x, y, z, a, b, d) => { const cs = Math.cos(wk[3]), sn = Math.sin(wk[3]), k = wk[4]; qq.setFromAxisAngle(UP, wk[3]); vv.set(wk[0] + (x * cs + z * sn) * k, wk[1] + y * k, wk[2] + (-x * sn + z * cs) * k); ss.set(a * k, b * k, d * k); mt.compose(vv, qq, ss); m.setMatrixAt(i, mt); };
-  for (const m of [pBody, pHat, pHead, pBeard, pBrim]) m.count = W.length;
+  /* ---- Türen für die bösen Wichtel (Solo): vier in den Gangecken, eine im leeren Stallabteil, eine am Tor ---- */
+  const doors = [[568, 437, PI / 2], [568, 1307, PI / 2], [1644, 437, -PI / 2], [1644, 1307, -PI / 2], [289, 868, PI / 2]].map(([px, py, ry]) => { const x = X(px), z = Z(py), d = new T.Group(); d.position.set(x - Math.sin(ry) * .12, 0, z - Math.cos(ry) * .12); d.rotation.y = ry; const f = new T.Group(); d.add(f); const st = new T.Group();
+    add(st, box, DARK, 0, 1.1, -.05, 1.7, 2.2, .2); both(s => add(st, box, GOLD, s * .9, 1.15, .02, .16, 2.3, .22)); add(st, box, GOLD, 0, 2.3, .02, 1.96, .18, .22); add(st, sph, M(0xff3b3b, 0xaa1111), 0, 2.5, .05, .13); bakeWorld(st, f, true);
+    const p = [-1, 1].map(s => add(d, box, VIO, s * .42, 1.08, .07, .84, 2.12, .06)), gl = glow(0, 1.3, .3, 2.6, 0xff4060, d); g.add(d); const o = { x: x + Math.sin(ry) * .7, z, ry, open: 0 };
+    anim.push((t, dt) => { o.open = Math.max(0, o.open - dt); const k = Math.min(1, o.open * 2.2); p.forEach((m, i) => { m.position.x = (i ? 1 : -1) * (.42 + k * .4); m.scale.x = .84 * (1 - k * .85); }); gl.material.opacity = .2 + k * .75; }); return o; });
+  doors.push({ x: X(1106), z: Z(1512), ry: PI, open: 0 });
 
-  /* ---- Greifarme an der Decke ---- */
-  const arms = [[-12.5, -7, 1.1, -5.4, -4.2, 1.75, 0], [12.5, -7, 1.1, 5.4, -4.2, 1.75, .5], [-12.5, -19, 1.1, -8.6, -24, 1.65, .3], [12.5, -19, 1.1, 8.6, -24, 1.65, .8], [-23.4, -2.5, 1.55, 23.4, -2.5, 1.55, .15]].map(([ax, az, ay, bx2, bz, by, off], i) => {
-    const len = Math.hypot(bx2 - ax, bz - az), ra = new T.Group(); add(ra, box, STEEL, (ax + bx2) / 2, 8.75, (az + bz) / 2, len + 1.6, .22, .3, 0, -Math.atan2(bz - az, bx2 - ax)); bakeWorld(ra, g, true);
-    const a = new T.Group(), top = new T.Group(); add(top, box, GOLD, 0, 8.45, 0, .8, .4, .7); add(top, sph, M(0xff3b3b, 0xaa1111), 0, 8.2, .3, .09); bakeWorld(top, a, true); const rope = add(a, cyl, DARK, 0, 7, 0, .035, 1, .035), hand = new T.Group(); a.add(hand); const hs = new T.Group(); add(hs, cyl, TIN, 0, .32, 0, .22, .3, .22); add(hs, box, GOLD, 0, .16, 0, .5, .1, .5); bakeWorld(hs, hand, true);
-    const cl = [0, 1, 2, 3].map(k => { const f = new T.Group(); f.rotation.y = k * PI / 2; hand.add(f); const j = new T.Group(); j.position.set(.22, .12, 0); f.add(j); add(j, box, STEEL, .1, -.16, 0, .07, .42, .12, 0, 0, .5); add(j, box, STEEL, .14, -.46, 0, .07, .34, .12, 0, 0, -.35); return j; }); g.add(a);
-    return { ax, az, ay, bx: bx2, bz, by, off, a, rope, hand, cl, T: 9 + len * .32, i }; });
+  bakeWorld(w, g); bakeWorld(flat, g, true);
+
+  /* ---- Geschenke auf den Bändern, als Instanzen ---- */
+  const PAL = [0xd3202f, 0x2f6fd6, 0x1c8a5c, 0x7a49b8, 0xf0a02a].map(x => new T.Color(x)), RAW = new T.Color(0xc79a63);
+  // Weg als Liste von Punkten, beim Kreis sind die Ecken abgerundet
+  const weg = (pts, zu) => { const q = []; for (const [x, y, r] of pts) { if (!r) { q.push([x, y]); continue; } const [cx, cy, R, a0, a1] = r; for (let i = 0; i <= 5; i++) { const a = a0 + (a1 - a0) * i / 5; q.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); } } if (zu) q.push(q[0]); const p = q.map(a => [X(a[0]), Z(a[1])]), l = [0]; for (let i = 1; i < p.length; i++) l.push(l[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { len: l[l.length - 1], at(d) { let i = 1; while (i < l.length - 1 && l[i] < d) i++; const k = (d - l[i - 1]) / (l[i] - l[i - 1] || 1), a = p[i - 1], b = p[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[0] - a[0], b[1] - a[1])]; } }; };
+  const e = 34, ring = weg([[1, 1, [1291 - e, 683 + e, e, -PI / 2, 0]], [1, 1, [1291 - e, 1074 - e, e, 0, PI / 2]], [1, 1, [919 + e, 1074 - e, e, PI / 2, PI]], [1, 1, [919 + e, 683 + e, e, PI, PI * 1.5]]], true);
+  const lines = [{ w: ring, n: 24, s: .5, roh: .55 }, { w: weg([[1182, 560], [1182, 680]]), n: 3, s: .5, roh: 1 }, { w: weg([[1030, 1078], [1030, 1202]]), n: 3, s: .5, roh: 0 }, { w: weg([[1573, 984], [1740, 984, 0], [1766, 962], [1766, 785]]), n: 9, s: .46, roh: .62 }];
+  const N = lines.reduce((a, l) => a + l.n, 0) + 2, bx = new T.InstancedMesh(box, new T.MeshLambertMaterial({ color: 0xffffff }), N), r1 = new T.InstancedMesh(box, WHITE, N), r2 = new T.InstancedMesh(box, WHITE, N); for (const m of [bx, r1, r2]) { m.frustumCulled = false; g.add(m); }
+  const mt = new T.Matrix4(), qq = new T.Quaternion(), vv = new T.Vector3(), ss = new T.Vector3(), UP = new T.Vector3(0, 1, 0), set = (i, x, y, z, s, col, rib, ry = 0) => { qq.setFromAxisAngle(UP, ry); vv.set(x, y + s / 2, z); bx.setMatrixAt(i, mt.compose(vv, qq, ss.set(s, s, s))); bx.setColorAt(i, col); const k = rib ? 1 : 0; r1.setMatrixAt(i, mt.compose(vv, qq, ss.set(s * 1.03 * k, s * 1.03 * k, s * .22 * k))); r2.setMatrixAt(i, mt.compose(vv, qq, ss.set(s * .22 * k, s * 1.03 * k, s * 1.03 * k))); };
+  // Arbeiter: kleine Wichtel auf Tischen, Trichtern und am Pult, ausserhalb der Wege
+  const W = [[1712, 768, 1, 0, .95], [1790, 725, 1, 3, .95], [1900, 770, 1, -1.6, .95], [1814, 890, 1.7, 1.6, .9], [1718, 890, 1.7, -1.6, .9], [1812, 1080, 1, 3.1, .9], [1150, 906, 2.9, 3.1, .95], [1062, 1096, 2.5, 0, .8], [1210, 706, 2.5, .8, .8]].map(a => [X(a[0]), a[2], Z(a[1]), a[3], a[4]]);
+  const part = (geo, m, k = 1) => { const o = new T.InstancedMesh(geo, m, W.length * k); o.frustumCulled = false; g.add(o); return o; }, pBody = part(con, M(0x2f8f5f)), pHat = part(con, RED), pHead = part(sph, SKIN), pBeard = part(sph, WHITE), pHand = part(sph, WHITE, 2), pBrim = part(cyl, WHITE);
+  const put = (m, i, wk, x, y, z, a, b, d) => { const cs = Math.cos(wk[3]), sn = Math.sin(wk[3]), k = wk[4]; qq.setFromAxisAngle(UP, wk[3]); m.setMatrixAt(i, mt.compose(vv.set(wk[0] + (x * cs + z * sn) * k, wk[1] + y * k, wk[2] + (-x * sn + z * cs) * k), qq, ss.set(a * k, b * k, d * k))); };
+
+  /* ---- Zwei Greifarme unter dem Hallendach ---- */
+  const arms = [[1291, 770, 919, 0], [919, 985, 1291, .5]].map(([ax, y, b, off], i) => { const ra = new T.Group(); add(ra, box, STEEL, X(1105), 6.95, Z(y), 14, .2, .3); bakeWorld(ra, g, true); const a = new T.Group(), top = new T.Group(); add(top, box, GOLD, 0, 6.7, 0, .8, .36, .7); bakeWorld(top, a, true); const rope = add(a, cyl, DARK, 0, 6, 0, .035, 1, .035), hand = new T.Group(); a.add(hand); const hs = new T.Group(); add(hs, cyl, TIN, 0, .32, 0, .22, .3, .22); add(hs, box, GOLD, 0, .16, 0, .5, .1, .5); bakeWorld(hs, hand, true);
+    const cl = [0, 1, 2, 3].map(k => { const f = new T.Group(); f.rotation.y = k * PI / 2; hand.add(f); const j = new T.Group(); j.position.set(.22, .12, 0); f.add(j); add(j, box, STEEL, .1, -.16, 0, .07, .42, .12, 0, 0, .5); add(j, box, STEEL, .14, -.46, 0, .07, .34, .12, 0, 0, -.35); return j; }); g.add(a); return { ax: X(ax), bx: X(b), z: Z(y), off, a, rope, hand, cl, T: 13, i }; });
   const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
   function tick(t, dt) {
-    let i = 0; for (const l of lines) for (let k = 0; k < l.n; k++, i++) { let p = ((k / l.n + t * l.v / l.len) % 1 + 1) % 1; const o = (p - .5) * l.len, edge = Math.min(1, Math.min(p, 1 - p) * l.len * 1.6), done = !l.wrap || (l.v > 0 ? o > 0 : o < 0), s = l.s * edge * (1 - .22 * ((k * 7) % 3) / 2); set(i, l.x + (l.axis === 'x' ? o : 0), l.y, l.z + (l.axis === 'z' ? o : 0), Math.max(.001, s), done ? PAL[k % 5] : RAW, done); }
-    for (const a of arms) { const p = (t / a.T + a.off) % 1, go = sm((p - .26) / .24) - sm((p - .76) / .24), x = a.ax + (a.bx - a.ax) * go, z = a.az + (a.bz - a.az) * go; let low = 6.6; if (p < .13) low = 6.6 + (a.ay + .72 - 6.6) * sm(p / .1); else if (p < .26) low = a.ay + .72 + (6.6 - a.ay - .72) * sm((p - .14) / .11); else if (p > .5 && p < .62) low = 6.6 + (a.by + .72 - 6.6) * sm((p - .5) / .1); else if (p >= .62 && p < .76) low = a.by + .72 + (6.6 - a.by - .72) * sm((p - .64) / .11);
-      const has = p > .12 && p < .63; a.a.position.set(x, 0, z); a.hand.position.y = low; a.hand.rotation.z = Math.sin(t * 2 + a.i) * .05; a.rope.position.y = (8.3 + low + .4) / 2; a.rope.scale.y = 8.3 - low - .4; for (const j of a.cl) j.rotation.z = has ? -.12 : .4; set(i++, x, low - .72, z, has ? .66 : .001, PAL[a.i], has); }
+    let i = 0; for (const l of lines) for (let k = 0; k < l.n; k++, i++) { const d = ((k / l.n * l.w.len + t * V) % l.w.len), p = d / l.w.len, [x, z, a] = l.w.at(d), rand = l.w === ring ? 1 : Math.min(1, Math.min(p, 1 - p) * l.w.len * 1.6), done = p > l.roh || (l.w === ring && p < .02); set(i, x, BH, z, Math.max(.001, l.s * rand * (1 - .2 * ((k * 7) % 3) / 2)), done ? PAL[k % 5] : RAW, done, a); }
+    for (const a of arms) { const p = (t / a.T + a.off) % 1, go = sm((p - .26) / .24) - sm((p - .76) / .24), x = a.ax + (a.bx - a.ax) * go; let lo = 5; if (p < .13) lo = 5 + (1.2 - 5) * sm(p / .1); else if (p < .26) lo = 1.2 + 3.8 * sm((p - .14) / .11); else if (p > .5 && p < .62) lo = 5 - 3.8 * sm((p - .5) / .1); else if (p >= .62 && p < .76) lo = 1.2 + 3.8 * sm((p - .64) / .11); const has = p > .12 && p < .63; a.a.position.set(x, 0, a.z); a.hand.position.y = lo; a.rope.position.y = (6.6 + lo + .4) / 2; a.rope.scale.y = 6.2 - lo; for (const j of a.cl) j.rotation.z = has ? -.12 : .4; set(i++, x, lo - .7, a.z, has ? .5 : .001, PAL[a.i], has); }
     for (const m of [bx, r1, r2]) m.instanceMatrix.needsUpdate = true; if (bx.instanceColor) bx.instanceColor.needsUpdate = true;
     W.forEach((k, n) => { const q = t * 5 + n * 1.9, y = Math.abs(Math.sin(q * .5)) * .05, u = Math.sin(q), v = Math.sin(q + 1.6); put(pBody, n, k, 0, .45 + y, 0, .36, .9, .34); put(pHead, n, k, 0, .98 + y, 0, .2, .2, .2); put(pBeard, n, k, 0, .86 + y, .13, .19, .2, .12); put(pBrim, n, k, 0, 1.11 + y, 0, .22, .08, .22); put(pHat, n, k, 0, 1.4 + y, 0, .2, .55, .2); put(pHand, n * 2, k, -.24, .86 + u * .1, .42 + v * .08, .08, .08, .08); put(pHand, n * 2 + 1, k, .24, .86 - u * .1, .42 - v * .08, .08, .08, .08); });
     for (const m of [pBody, pHat, pHead, pBeard, pHand, pBrim]) m.instanceMatrix.needsUpdate = true;
@@ -152,20 +181,21 @@ window.Fabrik = K => {
   }
   tick(0, 0);
 
-  const Y = (x, z) => Math.atan2(x, z);
+  const RM = ROOMS.map(r => [X(r[0]), Z(r[1]), X(r[2]), Z(r[3]), r[4]]), at = (x, z) => RM.find(r => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]), P = (x, y, ...m) => [X(x), Z(y), ...m];
   return {
-    name: 'Geschenkfabrik', g, obs, tick, doors,
-    start: [0, 13.2, 0],
-    spots: [[-23.4, -23.4], [23.4, 22], [23.4, -23.4], [-23.4, 22]].map(p => [...p, Y(...p)]),
-    teams: [[[-24.6, -12], [-24.6, -8.5], [-24.6, -16]], [[24.6, -12], [24.6, -8.5], [24.6, -16]]].map(t => t.map(p => [...p, p[0] < 0 ? -PI / 2 : PI / 2])),
-    drops: [[0, -20.8], [0, .3], [-16, -12], [16, -12], [0, 11.6], [0, 20.3], [-17, 24], [17, 24]],
-    exits: doors.map(d => [d.x, d.z]),
-    seed: [0, 0],
-    closed: (x, z, r) => Math.abs(x) > 27.2 - r || z > 27.4 - r || z < -27 + r,
-    roof: (x, y, z) => (z < 9 && y > H) || (z > 17 && z < 27 && Math.abs(x) < 9 && y > 8.4 - Math.abs(x) * .41),
-    inside: (x, z) => z < 9.3 || (Math.abs(x) < 9.4 && z > 16.6 && z < 27.5),
-    posts: [[-25.5, 6.5, -25], [25.5, 6.5, -25], [-25.5, 6.5, 7], [25.5, 6.5, 7], [0, 7, 7.4], [0, 7, -25.5], [-25, 6, 11.5], [25, 6, 11.5], [0, 5.6, 11.5]],
-    crane: (a, c2, p, l) => { if (c2.z < 9.5) { p.set(Math.sin(a) * 14, 8, -9 + Math.cos(a) * 14); l.set(c2.x * .8, 1, Math.min(7, c2.z * .9)); } else { p.set(Math.sin(a) * 17, 8.4, 13.4); l.set(c2.x * .6, 1, 19); } },
-    light: { sun: [-14, 44, 16], sunI: .42, sky: 0xffeedd, gnd: 0xc89a80, hemi: .7, warm: [0, 3.4, -14] }
+    name: 'Geschenkfabrik', g, obs, tick, doors, bossDoor: doors[5],
+    start: P(1106, 1350, 0),
+    spots: [P(1106, 1360, 0), P(1106, 460, PI), P(480, 670, -PI / 2 - 1.2), P(1650, 1045, .9), P(480, 1075, -PI / 2 + 1), P(1655, 680, PI - .9)],
+    teams: [[P(1106, 440, PI), P(1060, 480, PI), P(1160, 470, PI)], [P(1106, 1360, 0), P(1050, 1320, 0), P(1165, 1330, 0)]],
+    drops: [[1000, 770], [1225, 985], [1106, 1140], [480, 861], [1680, 690], [1470, 665], [740, 1105], [1405, 1140], [1106, 490], [1106, 1290], [1000, 970]].map(a => P(...a)),
+    // Mögliche Endpunkte des Schlummernebels, alle in der Halle
+    zones: [[995, 960], [1225, 770], [1106, 1150], [1110, 625]].map(a => P(...a)),
+    exits: doors.map(d => [d.x, d.z]), seed: P(1106, 625), seedB: P(1106, 1300),
+    closed: (x, z, r) => z > Z(1524) - r * .5,
+    roof: (x, y, z) => { const r = y > 2 && at(x, z); return !!r && y > r[4]; },
+    inside: (x, z) => z < Z(1532), snowZ: Z(1534),
+    posts: [[852, 6.4, 580], [1362, 6.4, 700], [852, 6.4, 1188], [1362, 6.4, 1188], [1360, 3.7, 415], [1022, 3.7, 535], [1360, 4.6, 1230], [852, 4.6, 1486], [300, 4.2, 610], [628, 4.2, 1125], [1914, 4.2, 832], [1586, 4.2, 1092], [1590, 4.2, 690]].map(([x, y, z]) => [X(x), y, Z(z)]),
+    crane: (a, c, p, l) => { p.set(Math.sin(a) * 6.8, 6.5, Math.cos(a) * 8.4); l.set(c.x * .3, .9, c.z * .3); },
+    light: { sun: [-10, 44, 14], sunI: .4, sky: 0xffeedd, gnd: 0xb09aa8, hemi: .78, warm: [0, 6.4, 2] }
   };
 };
