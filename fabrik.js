@@ -7,6 +7,8 @@ window.Fabrik = K => {
   const { T, add, M, box, sph, low, con, cyl, SN, RED, PINE, WOOD, DARK, LIT, GOLD, SKIN, BEARD, glow, bakeWorld, tree } = K;
   const g = new T.Group(), w = new T.Group(), flat = new T.Group(), obs = [], anim = [];
   const GREEN = M(0x1f7354), STEEL = M(0x9aa3b8), BELT = M(0x3a3450), TIN = M(0x6d6478), HAY = M(0xe8b84a), BROWN = M(0x8a5a3a), FUR = M(0xb9835a), BLUE = M(0x2f6fd6), KRAFT = M(0xc79a63), WHITE = M(0xfbfdff), PLANK = M(0xa06a42), EDGE = M(0x6e4630), COAL = M(0x2a2433), VIO = M(0x7a49b8), LEATHER = M(0xb03a32), PINK = M(0xf08ab0);
+  // Die Karte wird in Metern des Plans gebaut und am Schluss vergrössert: GR in der Fläche, GH in der Höhe
+  const GR = 1.4, GH = 1.28;
   const PI = Math.PI, S = .032, X = p => (p - 1106) * S, Z = p => (p - 881) * S, both = f => { f(-1); f(1); };
 
   /* ---- Räume: x0, y0, x1, y1, Höhe, Stil ---- */
@@ -15,9 +17,9 @@ window.Fabrik = K => {
     [286, 595, 640, 1143, 4.8, 'stall'], [1573, 595, 1927, 1103, 4.8, 'pack'], [1388, 608, 1560, 780, 3.4, 'lager'], [655, 1000, 826, 1198, 3.4, 'lager'], [1388, 1072, 1473, 1198, 3.2, 'kohle'],
     [565, 400, 826, 475, 3.1, 'heugang'], [565, 475, 640, 595, 3.1, 'heugang'], [565, 1143, 640, 1270, 3.1, 'heugang'], [565, 1270, 826, 1345, 3.1, 'heugang'],
     [1388, 400, 1647, 475, 3.1, 'gang'], [1573, 475, 1647, 595, 3.1, 'gang'], [1573, 1103, 1647, 1270, 3.1, 'gang'], [1388, 1270, 1647, 1345, 3.1, 'gang'],
-    [640, 830, 840, 893, 2.25, 'schacht'], [1374, 828, 1573, 886, 3.7, 'steg'],
-    [998, 418, 1010, 488, 2.6, 'tuer'], [826, 405, 840, 470, 2.6, 'rot'], [1374, 405, 1388, 470, 2.6, 'rot'], [1052, 546, 1160, 562, 3, 'rot'],
-    [826, 1275, 840, 1340, 2.6, 'blau'], [1374, 1275, 1388, 1340, 2.6, 'blau'], [1052, 1200, 1160, 1215, 3, 'blau'], [1028, 1497, 1186, 1530, 4, 'tor'],
+    [640, 830, 840, 893, 2.55, 'schacht'], [1374, 828, 1573, 886, 3.7, 'steg'],
+    [998, 418, 1010, 488, 2.6, 'tuer'], [826, 405, 840, 470, 2.6, 'rot'], [1374, 405, 1388, 470, 2.6, 'rot'], [1052, 546, 1160, 562, 4.1, 'rot'],
+    [826, 1275, 840, 1340, 2.6, 'blau'], [1374, 1275, 1388, 1340, 2.6, 'blau'], [1052, 1200, 1160, 1215, 4.2, 'blau'], [1028, 1497, 1186, 1530, 4, 'tor'],
     [1374, 622, 1388, 692, 2.6, 'tuer'], [1560, 611, 1573, 678, 2.6, 'tuer'], [826, 1088, 840, 1158, 2.6, 'tuer'], [1374, 1085, 1388, 1180, 2.7, 'tuer']
   ];
   // Stil: Wand, Sockel, Leiste, Decke, Bodenfarben
@@ -60,26 +62,26 @@ window.Fabrik = K => {
   const bk = (x0, y0, x1, y1, h, more) => { const o = { x: X((x0 + x1) / 2), z: Z((y0 + y1) / 2), hx: (x1 - x0) * S / 2, hz: (y1 - y0) * S / 2, h, ...more }; obs.push(o); return o; };
   const rd = (x, y, r, h) => obs.push({ x: X(x), z: Z(y), r, h });
   const B = (m, x0, y0, x1, y1, a, b, p = w) => add(p, box, m, X((x0 + x1) / 2), (a + b) / 2, Z((y0 + y1) / 2), (x1 - x0) * S, b - a, (y1 - y0) * S);
-  const crate = (x0, y0, x1, y1, h = 1.1, base = 0) => { bk(x0, y0, x1, y1, base + h); const n = Math.max(1, Math.round(h / 1.1)), q = h / n, wx = (x1 - x0) * S, wz = (y1 - y0) * S, cx = X((x0 + x1) / 2), cz = Z((y0 + y1) / 2); for (let i = 0; i < n; i++) { const y = base + q * (i + .5), t = i ? .94 : 1; add(w, box, PLANK, cx, y, cz, wx * .94 * t, q * .96, wz * .94 * t); for (const s of [-1, 1]) for (const u of [-1, 1]) { add(w, box, EDGE, cx + s * wx * .46 * t, y, cz + u * wz * .46 * t, .12, q, .12); add(w, box, EDGE, cx, y + s * q * .45, cz + u * wz * .47 * t, wx * t, .1, .06); add(w, box, EDGE, cx + u * wx * .47 * t, y + s * q * .45, cz, .06, .1, wz * t); } for (const u of [-1, 1]) add(w, box, EDGE, cx, y, cz + u * wz * .475 * t, .1, q * 1.2, .04, 0, 0, .75); } };
+  const crate = (x0, y0, x1, y1, h = 1.06, base = 0) => { bk(x0, y0, x1, y1, base + h); const n = Math.max(1, Math.round(h / 1.1)), q = h / n, wx = (x1 - x0) * S, wz = (y1 - y0) * S, cx = X((x0 + x1) / 2), cz = Z((y0 + y1) / 2); for (let i = 0; i < n; i++) { const y = base + q * (i + .5), t = i ? .94 : 1; add(w, box, PLANK, cx, y, cz, wx * .94 * t, q * .96, wz * .94 * t); for (const s of [-1, 1]) for (const u of [-1, 1]) { add(w, box, EDGE, cx + s * wx * .46 * t, y, cz + u * wz * .46 * t, .12, q, .12); add(w, box, EDGE, cx, y + s * q * .45, cz + u * wz * .47 * t, wx * t, .1, .06); add(w, box, EDGE, cx + u * wx * .47 * t, y + s * q * .45, cz, .06, .1, wz * t); } for (const u of [-1, 1]) add(w, box, EDGE, cx, y, cz + u * wz * .475 * t, .1, q * 1.2, .04, 0, 0, .75); } };
   const gift = (x, y, s, m, rb, base = 0) => { const a = X(x), b = Z(y); add(w, box, m, a, base + s / 2, b, s); add(w, box, rb, a, base + s / 2, b, s * 1.02, s * 1.02, s * .2); add(w, box, rb, a, base + s / 2, b, s * .2, s * 1.02, s * 1.02); both(q => add(w, sph, rb, a + q * .2 * s, base + s * 1.08, b, .2 * s, .12 * s, .12 * s, 0, 0, -q * .5)); };
   const sign = (txt, wd, h, bg, fg, x, y, z, ry = 0) => { const k = document.createElement('canvas'); k.width = 768; k.height = Math.round(768 * h / wd); const q = k.getContext('2d'); q.fillStyle = bg; q.fillRect(0, 0, k.width, k.height); q.strokeStyle = fg; q.lineWidth = k.height * .06; q.strokeRect(k.height * .08, k.height * .08, k.width - k.height * .16, k.height * .84); let s = k.height * .6; do { q.font = `${s}px "Bowlby One","Arial Black",sans-serif`; s *= .94; } while (q.measureText(txt).width > k.width * .86); q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, k.width / 2, k.height * .53); const m = new T.Mesh(new T.PlaneGeometry(wd, h), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k) })); m.position.set(X(x), y, Z(y0s(z))); m.rotation.y = ry; g.add(m); };
   const y0s = z => z, lampe = (x, y, h, s = 3.4) => { const a = X(x), b = Z(y); add(flat, cyl, DARK, a, h - .5, b, .035, 1, .035); add(flat, con, GREEN, a, h - 1.1, b, .55, .42, .55); add(flat, sph, LIT, a, h - 1.3, b, .2); glow(a, h - 1.35, b, s, 0xffb050, g); };
   // Treppe: n Stufen, jede höchstens 20 cm, damit man einfach hochlaufen kann
-  const treppe = (x0, y0, x1, y1, dir, a, b, m = STEEL) => { const n = Math.ceil(Math.abs(b - a) / .19 - .01); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = a + (b - a) * (i + 1) / (n + (b < a ? 0 : 0)), r = dir === 'x' ? [x0 + (x1 - x0) * t0, y0, x0 + (x1 - x0) * t1, y1] : [x0, y0 + (y1 - y0) * t0, x1, y0 + (y1 - y0) * t1]; const q = [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])]; bk(...q, h, { nav: 2 }); B(m, ...q, 0, h - .05); B(GOLD, ...q, h - .05, h); } };
+  const treppe = (x0, y0, x1, y1, dir, a, b, m = STEEL) => { const n = Math.ceil(Math.abs(b - a) / .152 - .01); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = a + (b - a) * (i + 1) / (n + (b < a ? 0 : 0)), r = dir === 'x' ? [x0 + (x1 - x0) * t0, y0, x0 + (x1 - x0) * t1, y1] : [x0, y0 + (y1 - y0) * t0, x1, y0 + (y1 - y0) * t1]; const q = [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])]; bk(...q, h, { nav: 2 }); B(m, ...q, 0, h - .05); B(GOLD, ...q, h - .05, h); } };
 
   /* ---- Montagehalle: Laufband im Kreis, drei Trichter ---- */
-  const V = 1.5, BH = .5, band = (x0, y0, x1, y1, bx, bz) => { bk(x0, y0, x1, y1, BH, { bx: bx * V, belt: bz * V }); B(TIN, x0 + 2, y0 + 2, x1 - 2, y1 - 2, 0, BH - .1); B(BELT, x0 + 3, y0 + 3, x1 - 3, y1 - 3, BH - .1, BH); if (bx && !bz) { B(GOLD, x0, y0, x1, y0 + 4, BH - .22, BH + .04); B(GOLD, x0, y1 - 4, x1, y1, BH - .22, BH + .04); } if (bz && !bx) { B(GOLD, x0, y0, x0 + 4, y1, BH - .22, BH + .04); B(GOLD, x1 - 4, y0, x1, y1, BH - .22, BH + .04); } };
+  const V = 1.15, BH = .5, band = (x0, y0, x1, y1, bx, bz) => { bk(x0, y0, x1, y1, BH, { bx: bx * V, belt: bz * V }); B(TIN, x0 + 2, y0 + 2, x1 - 2, y1 - 2, 0, BH - .1); B(BELT, x0 + 3, y0 + 3, x1 - 3, y1 - 3, BH - .1, BH); if (bx && !bz) { B(GOLD, x0, y0, x1, y0 + 4, BH - .22, BH + .04); B(GOLD, x0, y1 - 4, x1, y1, BH - .22, BH + .04); } if (bz && !bx) { B(GOLD, x0, y0, x0 + 4, y1, BH - .22, BH + .04); B(GOLD, x1 - 4, y0, x1, y1, BH - .22, BH + .04); } };
   band(947, 655, 1263, 712, 1, 0); band(1263, 712, 1320, 1046, 0, 1); band(947, 1046, 1263, 1103, -1, 0); band(890, 712, 947, 1046, 0, -1); band(1263, 655, 1320, 712, .7, .7); band(1263, 1046, 1320, 1103, -.7, .7); band(890, 1046, 947, 1103, -.7, -.7); band(890, 655, 947, 712, .7, -.7); band(1160, 562, 1205, 655, 0, 1); band(1007, 1103, 1053, 1200, 0, 1);
   for (const [x, y, m] of [[1182, 683, RED], [919, 861, GREEN], [1030, 1074, BLUE]]) { bk(x - 31, y - 31, x + 31, y + 31, 2.5); const a = X(x), b = Z(y); add(w, box, STEEL, a, 1.65, b, 1.98, 1.3, 1.98); for (const s of [-1, 1]) for (const u of [-1, 1]) add(w, box, TIN, a + s * .9, .8, b + u * .9, .18, 1.6, .18); add(w, box, m, a, 2.35, b, 2.06, .16, 2.06); add(w, new T.CylinderGeometry(1.25, .75, 1, 4, 1).rotateY(PI / 4), STEEL, a, 2.95, b); add(w, sph, M(0xff3b3b, 0xaa1111), a + .7, 2.52, b + .7, .12); for (const s of [-1, 1]) { add(w, box, DARK, a + s, 1.02, b, .03, .34, 1.4); add(w, box, DARK, a, 1.02, b + s, 1.4, .34, .03); } }
   // Kontrollstand, Treppe, Steg
   bk(1034, 795, 1178, 925, 2); B(STEEL, 1034, 795, 1178, 925, 1.84, 2); B(TIN, 1040, 801, 1172, 919, 0, 1.84); B(GOLD, 1034, 795, 1178, 799, 1.7, 2.02); B(GOLD, 1034, 921, 1178, 925, 1.7, 2.02); B(GOLD, 1034, 795, 1038, 925, 1.7, 2.02);
   for (const [x, y] of [[1036, 797], [1106, 797], [1176, 797], [1036, 923], [1106, 923], [1176, 923], [1036, 860]]) add(w, cyl, RED, X(x), 2.45, Z(y), .04, .9, .04); B(RED, 1034, 796, 1178, 798, 2.86, 2.92); B(RED, 1034, 922, 1178, 924, 2.86, 2.92); B(RED, 1035, 796, 1037, 924, 2.86, 2.92);
   crate(1042, 803, 1076, 837, 1.05, 2); crate(1042, 884, 1076, 918, 1.05, 2); crate(1136, 803, 1164, 831, .8, 2); bk(1128, 896, 1172, 918, 3); B(TIN, 1128, 896, 1172, 918, 2, 2.8); B(DARK, 1130, 897, 1170, 912, 2.8, 2.9); for (let i = 0; i < 6; i++) add(w, sph, [RED, GOLD, PINE][i % 3], X(1134 + i * 6.5), 2.93, Z(903), .06);
-  treppe(1178, 832, 1240, 882, 'x', 2.18, 1.1); bk(1240, 828, 1374, 886, 1.1); bk(1374, 828, 1573, 886, 1.1, { nav: 2 }); B(STEEL, 1240, 830, 1573, 884, 1.02, 1.1); B(GOLD, 1240, 828, 1573, 831, .94, 1.13); B(GOLD, 1240, 883, 1573, 886, .94, 1.13); B(TIN, 1240, 832, 1260, 882, 0, 1.02); B(TIN, 1323, 832, 1573, 882, 0, 1.02); treppe(1640, 828, 1573, 886, 'x', 0, 1.1);
+  treppe(1178, 832, 1240, 882, 'x', 2.14, 1.06); bk(1240, 828, 1374, 886, 1.06); bk(1374, 828, 1573, 886, 1.06, { nav: 2 }); B(STEEL, 1240, 830, 1573, 884, .98, 1.06); B(GOLD, 1240, 828, 1573, 831, .9, 1.09); B(GOLD, 1240, 883, 1573, 886, .9, 1.09); B(TIN, 1240, 832, 1260, 882, 0, .98); B(TIN, 1323, 832, 1573, 882, 0, .98); treppe(1640, 828, 1573, 886, 'x', 0, 1.06);
   treppe(840, 690, 890, 605, 'z', 0, 1.1); bk(840, 562, 890, 605, 1.1, { nav: 2 }); B(STEEL, 840, 562, 890, 605, 0, 1.1); treppe(1220, 562, 1318, 605, 'x', 0, 1.1); bk(1318, 562, 1374, 605, 1.1, { nav: 2 }); B(STEEL, 1318, 562, 1374, 605, 0, 1.1); gift(1356, 578, .8, BLUE, WHITE, 1.1); gift(858, 578, .8, RED, GOLD, 1.1);
   crate(905, 564, 946, 605); crate(951, 564, 992, 605); crate(1174, 1158, 1214, 1198); crate(1219, 1158, 1259, 1198, 2.1); bk(897, 1168, 943, 1198, 1); B(TIN, 897, 1168, 943, 1198, 0, .85); B(RED, 899, 1170, 941, 1196, .85, 1); add(w, cyl, STEEL, X(908), 1.3, Z(1183), .09, .7, .09);
   for (const [x, y] of [[930, 780], [1290, 780], [930, 1000], [1290, 1000], [1106, 625], [1106, 1145]]) lampe(x, y, 7.4, 4.2);
-  sign('SANTAS FABRIK', 7, 1.3, '#c93024', '#fff5e1', 1106, 5.4, 565.5); sign('LADERAMPE', 3.4, .75, '#2f6fd6', '#fff5e1', 1106, 3.55, 1196.5, PI); sign('STALL', 2.2, .65, '#b5443a', '#fff5e1', 843.5, 2.75, 861, PI / 2); sign('PACKRAUM', 2.9, .7, '#7a49b8', '#fff5e1', 1370.5, 4.2, 857, -PI / 2); sign('KOHLE', 2.2, .6, '#3a3450', '#fff5e1', 1370.5, 3.15, 1132, -PI / 2);
+  sign('SANTAS FABRIK', 7, 1.3, '#c93024', '#fff5e1', 1106, 5.4, 565.5); sign('LADERAMPE', 3.4, .75, '#2f6fd6', '#fff5e1', 1106, 5.4, 1196.5, PI); sign('STALL', 2.2, .65, '#b5443a', '#fff5e1', 843.5, 2.75, 861, PI / 2); sign('PACKRAUM', 2.9, .7, '#7a49b8', '#fff5e1', 1370.5, 4.2, 857, -PI / 2); sign('KOHLE', 2.2, .6, '#3a3450', '#fff5e1', 1370.5, 3.15, 1132, -PI / 2);
   for (const y of [640, 760, 1000, 1120]) { B(RED, 840, y - 6, 846, y + 6, 0, 7.4, flat); B(RED, 1368, y - 6 + (y === 640 ? 90 : 0), 1374, y + 6 + (y === 640 ? 90 : 0), 0, 7.4, flat); }
 
   // Tannengirlande mit Lichtern rund um die Halle
@@ -99,7 +101,7 @@ window.Fabrik = K => {
   const sessel = (x, y, ry) => { const s = new T.Group(); s.position.set(X(x), 0, Z(y)); s.rotation.y = ry; w.add(s); add(s, box, LEATHER, 0, .35, 0, 1.2, .45, 1.1); add(s, box, LEATHER, 0, .8, -.45, 1.2, .9, .28); both(q => add(s, box, LEATHER, q * .52, .62, .05, .22, .45, 1)); add(s, box, GOLD, 0, .1, 0, 1, .1, .9); rd(x, y, .62, 1.05); };
   sessel(918, 362, .75); sessel(964, 520, PI); rd(882, 322, .85, .95); { const s = new T.Group(); s.position.set(X(882), 0, Z(322)); s.rotation.y = .75; w.add(s); add(s, box, WOOD, 0, .88, 0, 2.3, .12, 1.1); both(q => add(s, box, BROWN, q * .95, .42, 0, .15, .85, 1)); add(s, cyl, WHITE, 0, .97, 0, .1, 1.3, .1, 0, 0, PI / 2); add(s, box, GOLD, .7, 1, .25, .3, .08, .3); }
   bk(848, 522, 922, 546, .9); B(WOOD, 848, 522, 922, 546, .78, .9); B(BROWN, 852, 526, 918, 544, 0, .78); for (const [x, y] of [[942, 302], [860, 384], [1356, 440]]) { rd(x, y, .3, 1.5); add(w, cyl, GOLD, X(x), .75, Z(y), .05, 1.5, .05); add(w, cyl, GOLD, X(x), .05, Z(y), .26, .08, .26); add(w, con, M(0xfff0c0, 0x8a6020), X(x), 1.6, Z(y), .34, .42, .34); glow(X(x), 1.6, Z(y), 2.8, 0xffc060, g); } gift(1030, 524, .6, RED, GOLD); gift(1048, 532, .42, GREEN, WHITE);
-  add(w, new T.TorusGeometry(.55, .17, 8, 18), PINE, X(1336), 2.1, Z(543)); for (let i = 0; i < 9; i++) add(w, sph, i % 2 ? RED : GOLD, X(1336) + Math.cos(i * .7) * .55, 2.1 + Math.sin(i * .7) * .55, Z(538), .09); sign('BÜRO', 2, .6, '#c93024', '#fff5e1', 1106, 3.6, 544, PI); lampe(1106, 430, 4.2); lampe(918, 430, 4.2);
+  add(w, new T.TorusGeometry(.55, .17, 8, 18), PINE, X(1336), 2.1, Z(543)); for (let i = 0; i < 9; i++) add(w, sph, i % 2 ? RED : GOLD, X(1336) + Math.cos(i * .7) * .55, 2.1 + Math.sin(i * .7) * .55, Z(538), .09); lampe(1106, 430, 4.2); lampe(918, 430, 4.2);
 
   /* ---- Laderampe mit Schlitten, dahinter die Winternacht ---- */
   for (const a of [[1182, 1230, 1222, 1270], [1227, 1230, 1267, 1270], [1323, 1405, 1363, 1445], [1278, 1449, 1318, 1489], [1233, 1449, 1273, 1489]]) crate(...a); crate(1323, 1362, 1363, 1402, 2.1); crate(1323, 1449, 1363, 1489, 2.1); bk(907, 1222, 992, 1262, .95); B(WOOD, 907, 1222, 992, 1262, .8, .95); B(BROWN, 912, 1226, 922, 1258, 0, .8); B(BROWN, 977, 1226, 987, 1258, 0, .8);
@@ -122,7 +124,7 @@ window.Fabrik = K => {
     const o = z * 1.7; anim.push(t => { const eat = Math.sin(t * .35 + o) > .55 ? 1 : 0; hd.userData.e = (hd.userData.e || 0) + (eat - (hd.userData.e || 0)) * .04; const e = hd.userData.e; hd.position.y = 1.85 - e * .75; hd.position.z = -.82 - e * .12; hd.rotation.set(-e * .7 + Math.sin(t * (e > .5 ? 7 : 1.3) + o) * .06, Math.sin(t * .5 + o) * .4 * (1 - e), 0); }); }
   for (const y of [690, 861, 1050]) lampe(480, y, 4.8);
   // Lüftungsschacht mit Ringen und Propeller im Gitter
-  for (let x = 655; x < 836; x += 26) { B(TIN, x, 830, x + 5, 833, 0, 2.25, flat); B(TIN, x, 890, x + 5, 893, 0, 2.25, flat); B(TIN, x, 830, x + 5, 893, 2.17, 2.25, flat); } glow(X(740), 1.9, Z(861), 1.6, 0x9fd0ff, g); add(flat, box, M(0xdff0ff, 0x5a7088), X(740), 2.2, Z(861), .9, .06, .5);
+  for (let x = 655; x < 836; x += 26) { B(TIN, x, 830, x + 5, 833, 0, 2.55, flat); B(TIN, x, 890, x + 5, 893, 0, 2.55, flat); B(TIN, x, 830, x + 5, 893, 2.47, 2.55, flat); } glow(X(740), 2.2, Z(861), 1.6, 0x9fd0ff, g); add(flat, box, M(0xdff0ff, 0x5a7088), X(740), 2.5, Z(861), .9, .06, .5);
 
   /* ---- Geschenkverpackung und Sortierung ---- */
   crate(1576, 697, 1614, 737, 2.1); crate(1576, 740, 1614, 779); crate(1576, 782, 1614, 821);
@@ -181,9 +183,11 @@ window.Fabrik = K => {
   }
   tick(0, 0);
 
-  const RM = ROOMS.map(r => [X(r[0]), Z(r[1]), X(r[2]), Z(r[3]), r[4]]), at = (x, z) => RM.find(r => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]), P = (x, y, ...m) => [X(x), Z(y), ...m];
+  // Vergrössern: Bild, Kollision und alle Orte
+  g.scale.set(GR, GH, GR); for (const o of obs) { for (const k of ['x', 'z', 'hx', 'hz', 'r', 'belt', 'bx']) if (o[k]) o[k] *= GR; o.h *= GH; } for (const d of doors) { d.x *= GR; d.z *= GR; }
+  const RM = ROOMS.map(r => [X(r[0]), Z(r[1]), X(r[2]), Z(r[3]), r[4]]), at = (x, z) => RM.find(r => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]), P = (x, y, ...m) => [X(x) * GR, Z(y) * GR, ...m];
   return {
-    name: 'Geschenkfabrik', g, obs, tick, doors, bossDoor: doors[5],
+    name: 'Geschenkfabrik', lim: 26.6 * GR, edge: 29.6 * GR, rs: 2.75, weit: GR, g, obs, tick, doors, bossDoor: doors[5],
     start: P(1106, 1350, 0),
     spots: [P(1106, 1360, 0), P(1106, 460, PI), P(480, 670, -PI / 2 - 1.2), P(1650, 1045, .9), P(480, 1075, -PI / 2 + 1), P(1655, 680, PI - .9)],
     teams: [[P(1106, 440, PI), P(1060, 480, PI), P(1160, 470, PI)], [P(1106, 1360, 0), P(1050, 1320, 0), P(1165, 1330, 0)]],
@@ -191,11 +195,12 @@ window.Fabrik = K => {
     // Mögliche Endpunkte des Schlummernebels, alle in der Halle
     zones: [[995, 960], [1225, 770], [1106, 1150], [1110, 625]].map(a => P(...a)),
     exits: doors.map(d => [d.x, d.z]), seed: P(1106, 625), seedB: P(1106, 1300),
-    closed: (x, z, r) => z > Z(1524) - r * .5,
-    roof: (x, y, z) => { const r = y > 2 && at(x, z); return !!r && y > r[4]; },
-    inside: (x, z) => z < Z(1532), snowZ: Z(1534),
-    posts: [[852, 6.4, 580], [1362, 6.4, 700], [852, 6.4, 1188], [1362, 6.4, 1188], [1360, 3.7, 415], [1022, 3.7, 535], [1360, 4.6, 1230], [852, 4.6, 1486], [300, 4.2, 610], [628, 4.2, 1125], [1914, 4.2, 832], [1586, 4.2, 1092], [1590, 4.2, 690]].map(([x, y, z]) => [X(x), y, Z(z)]),
-    crane: (a, c, p, l) => { p.set(Math.sin(a) * 6.8, 6.5, Math.cos(a) * 8.4); l.set(c.x * .3, .9, c.z * .3); },
-    light: { sun: [-10, 44, 14], sunI: .4, sky: 0xffeedd, gnd: 0xb09aa8, hemi: .78, warm: [0, 6.4, 2] }
+    // Der General passt nur in die hohen Räume
+    closed: (x, z, r) => z > Z(1524) * GR - r * .5 || (r > 1 && ((at(x / GR, z / GR) || [])[4] || 0) * GH < 5.2),
+    roof: (x, y, z) => { const r = y > 2 && at(x / GR, z / GR); return !!r && y > r[4] * GH; },
+    inside: (x, z) => z < Z(1532) * GR, snowZ: Z(1534) * GR,
+    posts: [[852, 6.4, 580], [1362, 6.4, 700], [852, 6.4, 1188], [1362, 6.4, 1188], [1360, 3.7, 415], [1022, 3.7, 535], [1360, 4.6, 1230], [852, 4.6, 1486], [300, 4.2, 610], [628, 4.2, 1125], [1914, 4.2, 832], [1586, 4.2, 1092], [1590, 4.2, 690]].map(([x, y, z]) => [X(x) * GR, y * GH, Z(z) * GR]),
+    crane: (a, c, p, l) => { p.set(Math.sin(a) * 6.8 * GR, 6.5 * GH, Math.cos(a) * 8.4 * GR); l.set(c.x * .3, .9, c.z * .3); },
+    light: { sun: [-10, 44, 14], sunI: .4, sky: 0xffeedd, gnd: 0xb09aa8, hemi: .78, warm: [0, 8.2, 3] }
   };
 };
