@@ -400,6 +400,42 @@ function solid(x,y,z,r=0){if(y<=r)return{ny:1};for(const o of obs){if(y>o.h)cont
 function sees(a,b){const n=Math.ceil(a.distanceTo(b)/.7);for(let i=1;i<n;i++){const t=i/n;if(solid(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t))return false}return true}
 function segHit(a,b,c,r){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz||1e-6,t=clamp(((c.x-a.x)*dx+(c.y-a.y)*dy+(c.z-a.z)*dz)/l,0,1),x=a.x+dx*t-c.x,y=a.y+dy*t-c.y,z=a.z+dz*t-c.z;return x*x+y*y+z*z<r*r}
 
+/* ---------- Wegfindung der Gegner, nach dem Vorbild von Recast ----------
+   Einmal beim Start: Karte aus kleinen Feldern. 0 = frei, 1 = niedrige Mauer (Wichtel springen darüber), 2 = gesperrt.
+   Dann sucht jeder Gegner mit A* den besten Weg zu einem Platz, von dem aus er dich sieht. */
+const NC=.5,NW=124,NO=-31,nIdx=(x,z)=>clamp(Math.floor((x-NO)/NC),0,NW-1)+clamp(Math.floor((z-NO)/NC),0,NW-1)*NW,nX=i=>NO+(i%NW+.5)*NC,nZ=i=>NO+((i/NW|0)+.5)*NC;
+function bake(rad){const g=new Uint8Array(NW*NW);for(let i=0;i<g.length;i++){const x=nX(i),z=nZ(i),m=Math.max(Math.abs(x),Math.abs(z));if(m>30.4){g[i]=2;continue}
+    // Zaun rundherum, offen nur bei den vier Toren
+    if(m>28-rad&&m<28+rad&&Math.min(Math.abs(x),Math.abs(z))>2.6-Math.min(rad,.6)){g[i]=2;continue}if(m>28+rad&&Math.min(Math.abs(x),Math.abs(z))>4){g[i]=2;continue}
+    for(const o of obs){const hit=o.r?Math.hypot(x-o.x,z-o.z)<o.r+rad:Math.hypot(Math.max(0,Math.abs(x-o.x)-o.hx),Math.max(0,Math.abs(z-o.z)-o.hz))<rad;if(hit)g[i]=Math.max(g[i],o.h<1.3?1:2)}}
+  // Nur Felder behalten, die mit dem Rest der Karte verbunden sind
+  const reg=new Uint8Array(g.length),q=[nIdx(0,-29)];reg[q[0]]=1;while(q.length){const i=q.pop();for(const d of[1,-1,NW,-NW]){const j=i+d;if(j>=0&&j<g.length&&!reg[j]&&g[j]===0){reg[j]=1;q.push(j)}}}
+  return{g,reg,rad}}
+const NAV=[bake(.58),bake(1.12)],nCost=new Float32Array(NW*NW),nFrom=new Int32Array(NW*NW),nSeen=new Uint32Array(NW*NW),nDone=new Uint32Array(NW*NW);let nRun=0;
+const walk=(n,x,z)=>Math.abs(x)<30.4&&Math.abs(z)<30.4&&n.reg[nIdx(x,z)]===1;
+function nearFree(n,x,z){if(walk(n,x,z))return nIdx(x,z);for(let k=1;k<9;k++)for(let a=0;a<16;a++){const X=x+Math.cos(a*.3927)*k*NC,Z=z+Math.sin(a*.3927)*k*NC;if(walk(n,X,Z))return nIdx(X,Z)}return-1}
+function straight(n,ax,az,bx,bz){const c=Math.ceil(Math.hypot(bx-ax,bz-az)/(NC*.5));for(let i=0;i<=c;i++){const t=c?i/c:0;if(!walk(n,ax+(bx-ax)*t,az+(bz-az)*t))return false}return true}
+const heap=[];function hPush(i,f){let k=heap.length;heap.push([f,i]);while(k){const p=(k-1)>>1;if(heap[p][0]<=heap[k][0])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p}}
+function hPop(){const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let k=0;for(;;){let c=2*k+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[k][0]<=heap[c][0])break;[heap[c],heap[k]]=[heap[k],heap[c]];k=c}}return t[1]}
+function route(n,sx,sz,gx,gz,jump){const st=nearFree(n,sx,sz),go=nearFree(n,gx,gz);if(st<0||go<0)return null;nRun++;heap.length=0;nCost[st]=0;nFrom[st]=-1;nSeen[st]=nRun;hPush(st,0);const gX=go%NW,gZ=go/NW|0;let ok=false;
+  while(heap.length){const i=hPop();if(nDone[i]===nRun)continue;nDone[i]=nRun;if(i===go){ok=true;break}const x=i%NW,z=i/NW|0;
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=NW||Z>=NW)continue;const j=X+Z*NW,v=n.g[j];if(nDone[j]===nRun||v===2||(v===1&&!jump)||(v===0&&!n.reg[j]))continue;
+      if(dx&&dz&&(n.g[x+Z*NW]||n.g[X+z*NW])&&(v||n.g[i]||n.g[x+Z*NW]||n.g[X+z*NW]))continue;
+      const c=nCost[i]+(dx&&dz?1.414:1)*(v===1?1.15:1)+(v===1&&n.g[i]===0?1.5:0);if(nSeen[j]!==nRun||c<nCost[j]){nSeen[j]=nRun;nCost[j]=c;nFrom[j]=i;hPush(j,c+Math.hypot(X-gX,Z-gZ))}}}
+  if(!ok)return null;const cells=[];for(let i=go;i>=0;i=nFrom[i])cells.push(i);cells.reverse();
+  // Strecke glätten: freie Stücke gerade ziehen, Mauern als Sprung markieren
+  const out=[];let a=0;while(a<cells.length-1){if(n.g[cells[a+1]]===1){let b=a+1;while(b<cells.length&&n.g[cells[b]]===1)b++;if(b>=cells.length)break;out.push({x:nX(cells[a]),z:nZ(cells[a])},{x:nX(cells[b]),z:nZ(cells[b]),v:1});a=b;continue}
+    let b=a+1;while(b+1<cells.length&&n.g[cells[b+1]]===0&&straight(n,nX(cells[a]),nZ(cells[a]),nX(cells[b+1]),nZ(cells[b+1])))b++;out.push({x:nX(cells[b]),z:nZ(cells[b])});a=b}
+  return out}
+const navOf=e=>NAV[e.type==='boss'?1:0],canHop=e=>e.type==='wichtel'||e.type==='flink'||e.type==='gold';
+/* Sucht einen guten Platz: richtiger Abstand, freie Sicht, nicht dort, wo schon ein anderer hinwill */
+function plan(e){const n=navOf(e),px=P.p.x,pz=P.p.z,base=Math.atan2(e.p.x-px,e.p.z-pz);let best=null,bs=-1e9;
+  if(e.life<0){let g=null,gd=1e9;for(const t of[[0,-30],[0,30],[-30,0],[30,0]]){const d=Math.hypot(t[0]-e.p.x,t[1]-e.p.z)-Math.hypot(t[0]-px,t[1]-pz)*.5;if(d<gd){gd=d;g=t}}best=g}
+  else for(let i=0;i<14;i++){let x,z,sc=0;if(e.type==='gold'){x=rnd(-25,25);z=rnd(-25,25);sc=Math.min(24,Math.hypot(x-px,z-pz))-Math.hypot(x-e.p.x,z-e.p.z)*.35}
+    else{const w=e.c.range*rnd(.6,1.2),a=base+e.dir*rnd(.1,1.5)*(R()<.25?-1:1);x=px+Math.sin(a)*w;z=pz+Math.cos(a)*w;if(Math.max(Math.abs(x),Math.abs(z))>25.8)continue;
+      sc=-Math.hypot(x-e.p.x,z-e.p.z)*.25;if(sees(tmp.set(x,1.2,z),tmp2.set(px,P.p.y+1.3,pz)))sc+=9;for(const o of G.foes)if(o!==e&&o.goal){const q=Math.hypot(o.goal[0]-x,o.goal[1]-z);if(q<3.5)sc-=(3.5-q)*2.5}}
+    if(!walk(n,x,z))continue;if(sc>bs){bs=sc;best=[x,z]}}
+  e.goal=best;e.path=best&&route(n,e.p.x,e.p.z,best[0],best[1],canHop(e))||null;e.wp=0;e.replan=e.path?rnd(1.6,3.4)+(e.type==='schnee'||e.type==='boss'?1.5:0):.4;if(R()<.4)e.dir*=-1}
 function clearAll(){for(const k of['foes','shots','drops','debris']){G[k].forEach(e=>sc.remove(e.o));G[k]=[]}}
 function reset(){clearAll();demo.forEach(d=>d.visible=false);Object.assign(G,{up:{},wave:0,score:0,combo:1,comboT:0,kills:0,heads:0,fired:0,hits:0,storm:0,cool:0,loading:0,ts:1,slow:0,endless:false,side:0,time:0});P.p.set(0,0,21);P.vy=0;P.yaw=0;P.pitch=0;P.warm=stat.warm();G.ammo=stat.mag();nextWave()}
 function nextWave(){G.wave++;const w=G.wave,q=[];const boss=w%5===0;const n=boss?4+w:3+w*2;for(let i=0;i<n;i++){const r=R();q.push(w>2&&r<.12+w*.012?'schnee':w>1&&r<.42?'flink':'wichtel')}
@@ -464,25 +500,29 @@ function step(dt){G.time+=dt;
   // Nachschub
   G.spawnT-=dt;const cap=Math.min(12,3+G.wave);if(G.queue.length&&G.spawnT<=0&&G.foes.length<cap){const t=G.queue.shift(),b=spawn(t);G.spawnT=rnd(.5,1.5);if(t==='boss'){$('boss').hidden=false;hudBoss(b)}if(t==='gold')say('Goldener Wichtel!','Schnapp ihn dir, bevor er abhaut');hud()}
   // Gegner
-  const tokens=2+Math.floor(G.wave/2),D=CFG.diff[G.diff];let busy=0;for(const e of G.foes)if(e.wind>0)busy++;
+  const tokens=2+Math.floor(G.wave/2),D=CFG.diff[G.diff];let busy=0,plans=2;for(const e of G.foes)if(e.wind>0)busy++;
   for(const e of G.foes){const c=e.c,dx=P.p.x-e.p.x,dz=P.p.z-e.p.z,d=Math.hypot(dx,dz)||.1,inA=Math.max(Math.abs(e.p.x),Math.abs(e.p.z))<26.5;e.slow-=dt;e.hurt-=dt;e.life-=dt;e.dt-=dt;
-    if(e.dt<=0){e.dt=rnd(.8,2.4);if(R()<.55)e.dir*=-1;e.want=c.range*rnd(.65,1.25)}
-    let mx=0,mz=0;if(e.life<0){const a=Math.abs(e.p.x)>Math.abs(e.p.z)?[Math.sign(e.p.x)*40,0]:[0,Math.sign(e.p.z)*40];mx=a[0]-e.p.x;mz=a[1]-e.p.z}
-    else if(!inA&&!e.inside){mx=-e.p.x*(Math.abs(e.p.x)>25?1:.2);mz=-e.p.z*(Math.abs(e.p.z)>25?1:.2)}
-    else{e.inside=true;const w=e.type==='gold'?(d<13?-1.6:0):clamp((d-e.want)/3,-1,1);mx=dx/d*w-dz/d*e.dir*.8;mz=dz/d*w+dx/d*e.dir*.8}
-    for(const o of G.foes)if(o!==e){const ax=e.p.x-o.p.x,az=e.p.z-o.p.z,q=ax*ax+az*az;if(q<3&&q>.0001){mx+=ax/q;mz+=az/q}}
-    const m=Math.hypot(mx,mz)||1,v=c.speed*(e.slow>0?.5:1)*(e.wind>0?.25:1)*(e.type==='boss'&&e.hp<e.max/2?1.4:1),ox=e.p.x,oz=e.p.z;e.p.x+=mx/m*v*dt;e.p.z+=mz/m*v*dt;
-    if(e.inside&&e.life>0){e.p.x=clamp(e.p.x,-26.4,26.4);e.p.z=clamp(e.p.z,-26.4,26.4)}push(e.p,e.type==='boss'?1:.5*e.sc,0);
-    if(Math.hypot(e.p.x-ox,e.p.z-oz)<v*dt*.3&&e.wind<=0){e.stuck=(e.stuck||0)+dt;if(e.stuck>.25){e.dir*=-1;e.want=rnd(4,16);e.dt=1.2;e.stuck=0}}else e.stuck=0;
-    if(d<1.2&&e.type!=='gold'){e.p.x-=dx/d*(1.2-d);e.p.z-=dz/d*(1.2-d)}
+    if(inA)e.inside=true;let mx=0,mz=0;
+    // Neuer Plan, wenn das Ziel erreicht ist, die Zeit um ist oder der Weg nicht mehr passt. Höchstens zwei pro Bild
+    e.replan=(e.replan||0)-dt;if(!e.vault&&(!e.path||e.wp>=e.path.length||e.replan<=0||(e.life<0&&!e.gone))&&plans>0&&(e.replan<=0||e.wait===undefined||(e.wait-=dt)<=0)){plans--;if(e.life<0)e.gone=true;plan(e);e.wait=e.type==='gold'?0:rnd(0,.35)}
+    const wp=!e.vault&&e.path&&e.path[e.wp];if(wp){const ax=wp.x-e.p.x,az=wp.z-e.p.z,q=Math.hypot(ax,az);if(wp.v&&e.wind<=0){const len=Math.hypot(wp.x-e.p.x,wp.z-e.p.z);e.vault={x:e.p.x,z:e.p.z,X:wp.x,Z:wp.z,t:0,d:Math.max(.42,len/(e.c.speed*1.25))};e.wp++;noise(.09,.12,700)}
+      else if(q<.35)e.wp++;else{mx=ax/q;mz=az/q}}
+    const go=mx||mz?1:0;
+    for(const o of G.foes)if(o!==e){const ax=e.p.x-o.p.x,az=e.p.z-o.p.z,q=ax*ax+az*az;if(!e.vault&&q<(e.type==='boss'||o.type==='boss'?5:2.2)&&q>.0001){mx+=ax/q*.8;mz+=az/q*.8}}
+    const m=Math.max(1,Math.hypot(mx,mz)),v=c.speed*(e.slow>0?.5:1)*(e.wind>0?.25:1)*(e.type==='boss'&&e.hp<e.max/2?1.4:1),ox=e.p.x,oz=e.p.z;e.p.x+=mx/m*v*dt;e.p.z+=mz/m*v*dt;
+    if(e.vault){const h=e.vault;h.t+=dt/h.d;const k=Math.min(1,h.t);e.p.x=h.x+(h.X-h.x)*k;e.p.z=h.z+(h.Z-h.z)*k;e.p.y=Math.sin(k*Math.PI)*1.75;e.vy=0;mx=h.X-h.x;mz=h.Z-h.z;if(k>=1){e.vault=null;e.p.y=0;puff(tmp.set(e.p.x,.15,e.p.z).clone(),6,1.8,.07)}}
+    else{if(e.inside&&e.life>0){e.p.x=clamp(e.p.x,-26.4,26.4);e.p.z=clamp(e.p.z,-26.4,26.4)}push(e.p,e.type==='boss'?1:.5*e.sc,0);
+      // Sicherung: kommt er trotz Weg nicht voran, sofort neu planen
+      if(go&&e.wind<=0){e.chk=(e.chk||0)+dt;if(e.chk>.6){if(e.cx!==undefined&&Math.hypot(e.p.x-e.cx,e.p.z-e.cz)<v*.12){e.path=null;e.replan=0;e.wait=0;e.dir*=-1}e.cx=e.p.x;e.cz=e.p.z;e.chk=0}}else{e.cx=undefined;e.chk=0}}
+    if(!e.vault&&d<1.2&&e.type!=='gold'){e.p.x-=dx/d*(1.2-d);e.p.z-=dz/d*(1.2-d)}
     if(e.life<-6||(e.life<0&&Math.max(Math.abs(e.p.x),Math.abs(e.p.z))>30)){e.dead=true;sc.remove(e.o);continue}
     // Angriff mit Vorwarnung
     if(e.wind>0){e.wind-=dt;if(e.wind<=0){foeShoot(e);if(e.type==='boss'&&e.burst>0){e.burst--;e.wind=.32}else e.t=c.pace*D.pace*rnd(.75,1.3)}}
-    else if(e.type!=='gold'&&(e.t-=dt)<=0&&e.inside){if((busy<tokens||e.type==='boss')&&d<24&&sees(tmp.set(e.p.x,1.2,e.p.z),tmp2.set(P.p.x,P.p.y+1.3,P.p.z))){e.wind=e.type==='schnee'?.8:.5;busy++;if(e.type==='boss'){e.wind=.7;e.burst=e.hp<e.max/2?2:1;if(e.hp<e.max/2&&R()<.4&&G.foes.length<8)G.queue.push('flink')}}else e.t=.4}
-    if(e.type==='flink'&&e.p.y<=0&&R()<dt*.5)e.vy=5;e.vy-=16*dt;e.p.y=Math.max(0,e.p.y+e.vy*dt);if(e.p.y===0)e.vy=Math.max(0,e.vy);
+    else if(e.type!=='gold'&&(e.t-=dt)<=0&&e.inside&&!e.vault){if((busy<tokens||e.type==='boss')&&d<24&&sees(tmp.set(e.p.x,1.2,e.p.z),tmp2.set(P.p.x,P.p.y+1.3,P.p.z))){e.wind=e.type==='schnee'?.8:.5;busy++;if(e.type==='boss'){e.wind=.7;e.burst=e.hp<e.max/2?2:1;if(e.hp<e.max/2&&R()<.4&&G.foes.length<8)G.queue.push('flink')}}else e.t=.4}
+    if(!e.vault){if(e.type==='flink'&&e.p.y<=0&&R()<dt*.5)e.vy=5;e.vy-=16*dt;e.p.y=Math.max(0,e.p.y+e.vy*dt)}if(e.p.y===0)e.vy=Math.max(0,e.vy);
     // Animation
-    e.ani+=v*dt*3.2;const u=e.o.userData,b=u.body;e.o.position.copy(e.p);const ty=e.type==='gold'||(!e.inside)?Math.atan2(mx,mz):Math.atan2(dx,dz);let dy=ty-e.o.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));e.o.rotation.y+=dy*Math.min(1,9*dt);
-    b.position.y=Math.abs(Math.sin(e.ani))*(e.type==='boss'?.12:.14);b.rotation.z=Math.sin(e.ani)*(e.type==='schnee'?.09:.07);b.rotation.x=e.hurt>0?-.35:0;if(u.feet){u.feet[0].position.z=.08+Math.sin(e.ani)*.2;u.feet[1].position.z=.08-Math.sin(e.ani)*.2}
+    const mv=e.vault?0:Math.min(1,Math.hypot(mx,mz));e.ani+=v*dt*3.2*(mv>.1?1:.25);const u=e.o.userData,b=u.body;e.o.position.copy(e.p);const ty=e.type==='gold'||e.vault||(!e.inside)?Math.atan2(mx,mz):Math.atan2(dx,dz);let dy=ty-e.o.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));e.o.rotation.y+=dy*Math.min(1,9*dt);
+    b.position.y=Math.abs(Math.sin(e.ani))*(e.type==='boss'?.12:.14);b.rotation.z=Math.sin(e.ani)*(e.type==='schnee'?.09:.07);b.rotation.x=e.hurt>0?-.35:e.vault?Math.sin(Math.min(1,e.vault.t)*Math.PI)*.75:0;if(e.vault)b.position.y=0;if(u.feet){u.feet[0].position.z=.08+Math.sin(e.ani)*.2;u.feet[1].position.z=.08-Math.sin(e.ani)*.2}
     const wn=e.wind>0?1:0;b.scale.y+=((wn?.88:1)-b.scale.y)*Math.min(1,14*dt);u.gun.rotation.x=wn?-.35+Math.sin(G.time*40)*.05:0;if(u.jaw)u.jaw.position.y=wn?-.48:-.33}
   // Schneebälle
   for(const b of G.shots){b.life-=dt;const sub=b.own?2:1,h=dt/sub;for(let i=0;i<sub&&!b.dead;i++){tmp2.copy(b.p);b.v.y-=(b.g||CFG.gun.drop)*h;b.p.addScaledVector(b.v,h);
