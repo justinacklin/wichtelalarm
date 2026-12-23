@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#4a3f86">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#4a3f86"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Wichtelalarm">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
 <title>Wichtelalarm</title>
 <meta name="claude:search" content="Wichtelalarm ist ein weihnachtlicher 3D Schneeball-Shooter im Browser. Man verteidigt einen verschneiten Dorfplatz mit Schneeballpistolen gegen freche Wichtel, Schneemänner und einen Nussknacker als Boss, in Wellen mit Upgrades, oder zu zweit bis viert gegeneinander. Ego-Perspektive, Maus und Tastatur oder Touch.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&family=Titan+One&display=swap">
@@ -48,6 +49,16 @@ button:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
 @keyframes turn{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 </style>
 <div id="turn" role="alert" hidden><i></i><h2>Dreh dein Handy</h2><p id="turnP"></p><small>Passiert nichts? Dann ist die Drehsperre an. Schalte sie im Kontrollzentrum oder in den Schnelleinstellungen aus.</small></div>
+<style>
+/* iPhone: Seite höher als der Bildschirm, damit Safari beim Wischen die Leisten einklappt */
+html.tall,html.tall body{height:auto;overflow:visible;touch-action:pan-y}html.tall body{min-height:calc(100lvh + 500px)}
+#swipe{position:fixed;inset:0;z-index:8;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:16px;background:rgba(52,32,90,.94);touch-action:pan-y}
+#swipe h2{font-size:30px}#swipe p{margin:0}#swipe i{font-size:0;width:0;height:0;border:20px solid transparent;border-bottom:28px solid #ffd34d;border-top:0;animation:sw 1.2s ease-in-out infinite}
+@keyframes sw{0%{transform:translateY(26px);opacity:0}50%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
+#tip{z-index:10;background:#34205a}#tip ol{text-align:left;margin:0;padding-left:22px;max-width:44ch;display:grid;gap:5px}#tip p{max-width:52ch}
+</style>
+<div id="swipe" hidden><i></i><h2>Nach oben wischen</h2><p>Dann verschwinden die Leisten von Safari.</p><button class="ghost" id="swNo">Ohne Vollbild spielen</button></div>
+<section id="tip" class="screen dim" hidden><h2>Vollbild auf dem iPhone</h2><p>Am besten legst du das Spiel als App auf den Home-Bildschirm:</p><ol><li>In Safari auf das Teilen-Symbol tippen (Viereck mit Pfeil nach oben).</li><li>"Zum Home-Bildschirm" wählen und hinzufügen.</li><li>Das Spiel über das neue Symbol starten.</li></ol><p>Zum Mitspielen dort den Raumcode eintippen, denn der QR Code öffnet immer Safari.</p><button class="go" id="tipOk">Alles klar</button></section>
 <section id="menu" class="screen"><div>
   <h1>Wichtelalarm</h1>
   <p>Die Wichtel sind durchgedreht und stürmen den Dorfplatz. Schnapp dir deine Schneeballpistole und rette Weihnachten: 10 Wellen, 2 Bosse.</p>
@@ -58,6 +69,7 @@ button:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
   <div class="two"><button class="go alt" id="online">Mehrspieler</button><button class="go vio" id="toFig">Meine Figur</button></div>
   <dl class="keys" id="keysPc"><dt>W A S D</dt><dd>Laufen, Shift zum Rennen</dd><dt>Maus</dt><dd>Zielen, Klick zum Schiessen</dd><dt>Leertaste</dt><dd>Springen</dd><dt>R</dt><dd>Nachladen</dd><dt>P, M</dt><dd>Pause, Ton</dd></dl>
   <dl class="keys" id="keysTouch" hidden><dt>Links ziehen</dt><dd>Laufen</dd><dt>Rechts ziehen</dt><dd>Zielen</dd><dt>Knöpfe</dt><dd>Schiessen, Springen, Nachladen</dd><dt>Automatik</dt><dd>Schiesst selber, sobald du jemanden im Visier hast</dd></dl>
+  <button class="ghost" id="mFull" style="width:100%;margin-top:14px">Vollbild</button>
   <p id="best"></p>
 </div></section>
 
@@ -168,7 +180,7 @@ button:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
 @media(max-height:480px) and (orientation:landscape){#fig{padding-block:8px}#fig h2{font-size:22px}#fig h3{margin:0;font-size:14px}#fig>div{gap:4px;width:min(430px,60vw)}#fig .two .go{padding:10px 8px}.chips button{min-height:38px;padding:4px 11px;font-size:14px}}
 </style>
 <section id="fig" class="screen" hidden><div><h2>Meine Figur</h2><h3>Figur</h3><div class="chips" id="cFig"></div><h3>Waffe</h3><div class="chips" id="cGun"></div><div class="two"><button class="go vio" id="figRnd">Zufall</button><button class="go" id="figOk">Fertig</button></div></div></section>
-<section id="pause" class="screen dim" hidden><h2>Pause</h2><p id="pauseP">Die Wichtel trinken kurz Punsch.</p><button class="go" id="resume">Weiter</button><button class="ghost" id="bAuto" hidden></button><button class="ghost" id="bSens" hidden></button><button class="ghost" id="quit">Zum Menü</button></section>
+<section id="pause" class="screen dim" hidden><h2>Pause</h2><p id="pauseP">Die Wichtel trinken kurz Punsch.</p><button class="go" id="resume">Weiter</button><button class="ghost" id="pFull">Vollbild</button><button class="ghost" id="bAuto" hidden></button><button class="ghost" id="bSens" hidden></button><button class="ghost" id="quit">Zum Menü</button></section>
 <section id="end" class="screen dim" hidden><h2 id="endT"></h2><p id="endP"></p><div class="stats" id="stats"></div><button class="go" id="again"></button><button class="ghost" id="toMenu">Zum Menü</button></section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -178,7 +190,7 @@ button:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
 {
 const $=i=>document.getElementById(i),R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T=THREE;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let blk=false,auto=true,sens=1,skin=[5,0],figT=0,prev=null;
+let swp=false,blk=false,auto=true,sens=1,skin=[5,0],figT=0,prev=null;
 let touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
 
 /* ---------- Spielwerte: hier kannst du alles anpassen ---------- */
@@ -486,7 +498,7 @@ function step(dt){G.time+=dt;
   for(const d of G.drops){d.l-=dt;d.o.rotation.y+=dt*2.4;d.o.position.y=.85+Math.sin(G.time*3)*.12;d.o.visible=d.l>4||Math.sin(d.l*14)>0;const q=duel()&&G.fell?99:Math.hypot(d.o.position.x-P.p.x,d.o.position.z-P.p.z);if(q<3.2){d.o.position.x+=(P.p.x-d.o.position.x)*dt*5;d.o.position.z+=(P.p.z-d.o.position.z)*dt*5}
     if(q<1.1){d.l=0;S.pick();if(d.id)send({t:'take',id:d.id});if(d.k==='star'){G.storm=duel()?CFG.duel.star:8;G.loading=0;G.ammo=stat.mag();say('Schneesturm!',(duel()?CFG.duel.star:8)+' Sekunden Dauerfeuer');hudAmmo()}else{P.warm=Math.min(stat.warm(),P.warm+30);pop(P.p,1.2,'Kakao +30 Wärme','#ffd0d0');hud()}}if(d.l<=0)sc.remove(d.o)}
   G.drops=G.drops.filter(d=>d.l>0);
-  if(!G.queue.length&&!G.foes.length&&G.state==='play'&&!duel()){if(!G.over){G.over=1.6;G.slow=.7;S.win();G.shots.forEach(s=>{if(!s.own){s.dead=true;s.o.visible=false}});say(G.wave===CFG.win&&!G.endless?'Weihnachten ist gerettet':'Welle geschafft','')}G.over-=dt;if(G.over<=0){G.wave===CFG.win&&!G.endless?finish(true):shop()}}}
+  if(!G.queue.length&&!G.foes.length&&G.state==='play'&&!duel()){if(!G.over){hud();G.over=1.6;G.slow=.7;S.win();G.shots.forEach(s=>{if(!s.own){s.dead=true;s.o.visible=false}});say(G.wave===CFG.win&&!G.endless?'Weihnachten ist gerettet':'Welle geschafft','')}G.over-=dt;if(G.over<=0){G.wave===CFG.win&&!G.endless?finish(true):shop()}}}
 function fx(dt,t){
   for(const d of G.debris){d.l-=dt;if(d.pile){if(d.l<1.5)d.o.scale.setScalar(Math.max(.01,d.l/1.5))}else{d.v.y-=14*dt;d.o.position.addScaledVector(d.v,dt);d.o.rotation.x+=d.r*dt;d.o.rotation.z+=d.r*.6*dt;if(d.o.position.y<.15){d.o.position.y=.15;d.v.set(0,0,0);d.r=0}}if(d.l<=0)sc.remove(d.o)}G.debris=G.debris.filter(d=>d.l>0);
   for(let i=0;i<PN;i++){const d=pd[i];if(d.l>0){d.l-=dt;d.v.y-=11*dt;d.p.addScaledVector(d.v,dt);if(d.p.y<.03){d.p.y=.03;d.v.set(0,0,0)}}const s=d.l>0?d.s*Math.min(1,d.l/d.m*1.6):0;mx.makeScale(s,s,s);mx.setPosition(d.p);parts.setMatrixAt(i,mx)}parts.instanceMatrix.needsUpdate=true;
@@ -503,7 +515,7 @@ let baseFov=72;
 let last=0,shown='';
 function frame(ms){requestAnimationFrame(frame);const t=ms/1000;let dt=Math.min(.05,t-last||0);last=t;music();
   if(G.state==='pause')return;if(G.slow>0){G.slow-=dt;dt*=.3}
-  turnCheck();if(duel())duelTick(dt);if(G.state==='play'&&(!blk||duel()))step(dt);fx(dt,t);
+  turnCheck();if(duel())duelTick(dt);if(G.state==='play'&&(!(blk||swp)||duel()))step(dt);fx(dt,t);
   if(G.state==='menu'){menuCam(t);guns.forEach(g=>g.visible=false)}else{P.shake=Math.max(0,(P.shake||0)-dt);P.kick=(P.kick||0)*Math.exp(-14*dt);const q=calm?0:P.shake*.09,mv=P.p.y>groundAt(P.p.x,P.p.z,P.p.y)+.05?0:Math.min(1,Math.hypot(P.vx||0,P.vz||0)/5);
     cam.position.set(P.p.x,P.p.y+1.65+(calm?0:Math.sin(P.bob*2)*.035*mv),P.p.z);cam.rotation.set(P.pitch+P.kick+rnd(-q,q),P.yaw+rnd(-q,q),0);
     if(duel()&&G.fell)watch(dt);else if(cam.fov!==baseFov){cam.fov=baseFov;cam.updateProjectionMatrix()}guns.forEach((g,i)=>{const u=g.userData;g.visible=!(duel()&&G.fell)&&(i===0||!!lv('dual'));u.kick*=Math.exp(-13*dt);const r=G.loading>0?Math.sin(clamp(G.loading/stat.reload(),0,1)*Math.PI):0,nar=clamp(cam.aspect,.55,1);g.position.set(u.side*(.27*nar+Math.cos(P.bob)*.008*mv),-.24-Math.abs(Math.sin(P.bob))*.012*mv-r*.13,-.5+u.kick*.09);g.rotation.set(u.kick*.35-r*.8,u.side*.06,u.side*r*.9);u.ws.forEach((w,j)=>w.visible=j===skin[1]);const wd=u.ws[skin[1]].userData;if(skin[1]===2)g.rotation.x+=u.kick*.5;wd.load.scale.setScalar(wd.ls*Math.max(.05,G.ammo/stat.mag()))});radar();pops(dt);if(duel())tags(dt)}
@@ -569,7 +581,14 @@ const up=e=>{if(e.pointerId===mvId){mvId=null;inp.f=inp.s=0;stick.hidden=true;st
 // Gespielt wird auf dem Handy nur quer. Solo wartet so lange, im Mehrspieler läuft das Spiel weiter
 function turnCheck(){const up=touch&&innerHeight>innerWidth&&Math.min(screen.width,screen.height)<600,b=up&&G.state==='play'&&!G.open;if(b){inp.fire=inp.jump=false;inp.f=inp.s=0}if(b!==blk){blk=b;$('turn').hidden=!b;$('turnP').textContent=duel()?'Schnell, das Spiel läuft schon!':'Wichtelalarm spielst du im Querformat.'}}
 let wl=null;async function awake(){try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch(e){}}
-function full(f){if((!touch&&!f)||document.fullscreenElement)return;try{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});p&&p.then(()=>touch&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+const root=document.documentElement,isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),canFull=!!(root.requestFullscreen||root.webkitRequestFullscreen),app=navigator.standalone||matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches,iphone=/iPhone|iPod/.test(navigator.userAgent)&&!app&&!canFull;
+function full(f){if((!touch&&!f)||isFull()||!canFull)return;try{const p=root.requestFullscreen?root.requestFullscreen({navigationUI:'hide'}):root.webkitRequestFullscreen();p&&p.then&&p.then(()=>touch&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
+function fullBtn(){if(iphone){$('tip').hidden=false;return}if(isFull())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else full(true)}
+$('mFull').onclick=$('pFull').onclick=fullBtn;$('tipOk').onclick=()=>$('tip').hidden=true;$('mFull').hidden=$('pFull').hidden=app||!(canFull||iphone);
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{$('mFull').textContent=$('pFull').textContent=isFull()?'Vollbild beenden':'Vollbild'});
+if(iphone){root.classList.add('tall');let no=false;$('swNo').onclick=()=>{no=true;$('swipe').hidden=true};
+  // Leisten sichtbar, wenn quer deutlich weniger Höhe da ist, als das Display hat. Nie mitten in einem Mehrspielerspiel fragen
+  setInterval(()=>{const bars=innerWidth>innerHeight&&innerHeight<Math.min(screen.width,screen.height)-50,typ=/INPUT/.test((document.activeElement||{}).tagName);swp=bars&&!no&&!typ&&$('tip').hidden&&!(duel()&&G.state==='play');$('swipe').hidden=!swp},250)}
 try{auto=localStorage.getItem('wichtelalarm-auto')!=='aus';sens=+localStorage.getItem('wichtelalarm-tempo')||1}catch(e){}
 function opts(){$('bAuto').textContent='Automatisch schiessen: '+(auto?'an':'aus');$('bSens').textContent='Zieltempo: '+({.7:'langsam',1:'normal',1.4:'schnell'}[sens]||'normal');try{localStorage.setItem('wichtelalarm-auto',auto?'an':'aus');localStorage.setItem('wichtelalarm-tempo',sens)}catch(e){}}
 $('bAuto').onclick=()=>{auto=!auto;opts()};$('bSens').onclick=()=>{sens={.7:1,1:1.4,1.4:.7}[sens]||1;opts()};opts();
