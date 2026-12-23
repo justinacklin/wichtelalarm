@@ -3,7 +3,7 @@
    Eigener Dienst: index.html?broker=wss://meinserver.ch:8084/mqtt */
 {
 const Q = new URLSearchParams(location.search);
-const BROKERS = Q.get('broker') ? [Q.get('broker')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS = Q.get('broker') ? [Q.get('broker')] : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 const enc = new TextEncoder(), dec = new TextDecoder(), rid = () => Math.random().toString(36).slice(2, 12);
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 
@@ -57,6 +57,8 @@ class Conn {
 
 window.Netz = {
   BROKERS,
+  // Für den Verbindungstest: schickt eine Nachricht über genau einen Dienst an sich selbst
+  ping(url, done) { const t = 'wichtelalarm/test/' + rid(), a = performance.now(); let b = 0; const m = new Mqtt(url, [t], () => { if (m.dead) return; m.stop(); done(true, Math.round(performance.now() - b) + ' ms, verbunden nach ' + Math.round(b - a) + ' ms'); }, x => { b = performance.now(); x.pub(t, enc.encode('x')); }); setTimeout(() => { if (!m.dead) { m.stop(); done(false, 'keine Antwort'); } }, 12000); },
   host(code, onConn, onUp) {
     const list = {}, mq = []; let off = false, chain = Promise.resolve();
     setup(code).then(({ base, key }) => { if (off) return;
