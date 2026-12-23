@@ -1,6 +1,9 @@
-/* Karte "Geschenkfabrik" nach Homies Grundriss: Büro oben (Rot), Laderampe unten (Blau), Stall links, Packraum rechts,
-   in der Mitte die Montagehalle mit Laufband, Kontrollstand und Steg.
-   Alle Masse stehen in Bildpunkten des Grundrisses, X() und Z() rechnen sie in Meter um. Die Räume stehen in ROOMS:
+/* Karte "Geschenkfabrik", aufgebaut wie die Team Deathmatch Karten in Valorant:
+   Büro oben (Rot) und Laderampe unten (Blau) haben je drei Ausgänge. Dazwischen liegen drei Wege: links der Stall (lange Sicht),
+   in der Mitte die Halle, rechts der Packraum (nah und verwinkelt). Vier breite Durchgänge verbinden sie, es gibt keine Sackgassen.
+   Regeln: Deckung ist für beide Seiten gespiegelt und steht frei oder ganz an der Wand. Wege sind mindestens 2.5 Meter breit.
+   Es gibt nur zwei Höhen, niedrig (man schiesst darüber und springt hinauf) und hoch (man sieht nicht darüber). Kleinkram steht nie im Weg.
+   Alle Masse sind Bildpunkte eines Plans, X() und Z() rechnen sie in Meter um. Die Räume stehen in ROOMS:
    Wände, Türstürze, Decken, Boden und Kollision entstehen daraus von selbst. Wo kein Raum ist, ist Mauer.
    K enthält die Werkzeuge aus index.html (Three.js, add, Materialien, bakeWorld, glow). */
 window.Fabrik = K => {
@@ -9,18 +12,18 @@ window.Fabrik = K => {
   const GREEN = M(0x1f7354), STEEL = M(0x9aa3b8), BELT = M(0x3a3450), TIN = M(0x6d6478), HAY = M(0xe8b84a), BROWN = M(0x8a5a3a), FUR = M(0xb9835a), BLUE = M(0x2f6fd6), KRAFT = M(0xc79a63), WHITE = M(0xfbfdff), PLANK = M(0xa06a42), EDGE = M(0x6e4630), COAL = M(0x2a2433), VIO = M(0x7a49b8), LEATHER = M(0xb03a32), PINK = M(0xf08ab0);
   // Die Karte wird in Metern des Plans gebaut und am Schluss vergrössert: GR in der Fläche, GH in der Höhe
   const GR = 1.4, GH = 1.28;
-  const PI = Math.PI, S = .032, X = p => (p - 1106) * S, Z = p => (p - 881) * S, both = f => { f(-1); f(1); };
+  let ox = 0, oy = 0; const versetzt = (a, b, f) => { ox = a; oy = b; f(); ox = oy = 0; };
+  const PI = Math.PI, S = .032, X = p => (p + ox - 1106) * S, Z = p => (p + oy - 881) * S, both = f => { f(-1); f(1); };
 
   /* ---- Räume: x0, y0, x1, y1, Höhe, Stil ---- */
   const ROOMS = [
-    [840, 562, 1374, 1200, 7.4, 'halle'], [1010, 281, 1374, 546, 4.2, 'buero'], [840, 281, 998, 546, 4.2, 'buero'], [840, 1215, 1374, 1497, 5.2, 'rampe'],
-    [286, 595, 640, 1143, 4.8, 'stall'], [1573, 595, 1927, 1103, 4.8, 'pack'], [1388, 608, 1560, 780, 3.4, 'lager'], [655, 1000, 826, 1198, 3.4, 'lager'], [1388, 1072, 1473, 1198, 3.2, 'kohle'],
-    [565, 400, 826, 475, 3.1, 'heugang'], [565, 475, 640, 595, 3.1, 'heugang'], [565, 1143, 640, 1270, 3.1, 'heugang'], [565, 1270, 826, 1345, 3.1, 'heugang'],
-    [1388, 400, 1647, 475, 3.1, 'gang'], [1573, 475, 1647, 595, 3.1, 'gang'], [1573, 1103, 1647, 1270, 3.1, 'gang'], [1388, 1270, 1647, 1345, 3.1, 'gang'],
-    [640, 830, 840, 893, 2.55, 'schacht'], [1374, 828, 1573, 886, 3.7, 'steg'],
-    [998, 418, 1010, 488, 2.6, 'tuer'], [826, 405, 840, 470, 2.6, 'rot'], [1374, 405, 1388, 470, 2.6, 'rot'], [1052, 546, 1160, 562, 4.1, 'rot'],
-    [826, 1275, 840, 1340, 2.6, 'blau'], [1374, 1275, 1388, 1340, 2.6, 'blau'], [1052, 1200, 1160, 1215, 4.2, 'blau'], [1028, 1497, 1186, 1530, 4, 'tor'],
-    [1374, 622, 1388, 692, 2.6, 'tuer'], [1560, 611, 1573, 678, 2.6, 'tuer'], [826, 1088, 840, 1158, 2.6, 'tuer'], [1374, 1085, 1388, 1180, 2.7, 'tuer']
+    [860, 300, 1352, 500, 4.4, 'buero'], [860, 520, 1352, 1242, 7.4, 'halle'], [860, 1262, 1352, 1462, 5.2, 'rampe'], [1028, 1462, 1186, 1495, 4, 'tor'],
+    [500, 520, 760, 1242, 4.8, 'stall'], [1452, 520, 1712, 1242, 4.8, 'pack'],
+    [620, 360, 846, 470, 3.4, 'heugang'], [620, 470, 740, 520, 3.4, 'heugang'], [620, 1292, 846, 1402, 3.4, 'heugang'], [620, 1242, 740, 1292, 3.4, 'heugang'],
+    [1366, 360, 1592, 470, 3.4, 'gang'], [1472, 470, 1592, 520, 3.4, 'gang'], [1366, 1292, 1592, 1402, 3.4, 'gang'], [1472, 1242, 1592, 1292, 3.4, 'gang'],
+    [760, 650, 860, 760, 3.4, 'heugang'], [760, 1002, 860, 1112, 3.4, 'heugang'], [1352, 650, 1452, 760, 3.4, 'gang'], [1352, 1002, 1452, 1112, 3.4, 'gang'],
+    [1041, 500, 1171, 520, 3.4, 'rot'], [846, 365, 860, 465, 2.9, 'rot'], [1352, 365, 1366, 465, 2.9, 'rot'],
+    [1041, 1242, 1171, 1262, 4.2, 'blau'], [846, 1297, 860, 1397, 2.9, 'blau'], [1352, 1297, 1366, 1397, 2.9, 'blau']
   ];
   // Stil: Wand, Sockel, Leiste, Decke, Bodenfarben
   const ST = {
@@ -51,11 +54,13 @@ window.Fabrik = K => {
       else if (st === 'stall' || st === 'heugang') { for (let i = 0; i < (x1 - x0) * (y1 - y0) / 90; i++) { c.strokeStyle = ['#d9ad5e', '#a4763f', '#e6c069'][i % 3]; c.globalAlpha = .5; c.lineWidth = 1.4; const x = x0 + Math.random() * (x1 - x0), y = y0 + Math.random() * (y1 - y0), t = Math.random() * 6.3; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(t) * 11, y + Math.sin(t) * 11); c.stroke(); } c.globalAlpha = 1; }
       else for (let y = y0, j = 0; y < y1; y += 31, j++) for (let x = x0, i = 0; x < x1; x += 31, i++) if ((i + j) % 2) c.fillRect(x, y, 31, 31); c.restore(); }
     const haz = (x0, y0, x1, y1) => { c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.fillStyle = '#f4b62a'; c.fillRect(x0, y0, x1 - x0, y1 - y0); c.fillStyle = '#1d172b'; for (let q = x0 - (y1 - y0) - 40; q < x1 + 40; q += 20) { c.beginPath(); c.moveTo(q, y1); c.lineTo(q + 10, y1); c.lineTo(q + 10 + (y1 - y0), y0); c.lineTo(q + (y1 - y0), y0); c.fill(); } c.restore(); };
-    haz(882, 647, 1328, 653); haz(882, 1105, 1328, 1111); haz(882, 653, 888, 1105); haz(1322, 653, 1328, 1105); haz(949, 714, 1261, 720); haz(949, 1038, 1261, 1044);
-    for (const x of [1000, 1212]) for (let y = 1222; y < 1490; y += 24) { c.fillStyle = '#f4b62a'; c.fillRect(x, y, 6, 14); }
-    c.fillStyle = 'rgba(255,255,255,.85)'; for (const [x, y, r] of [[850, 1240, 60], [880, 1480, 70], [1360, 1480, 95], [1340, 1235, 50], [1106, 1500, 110], [850, 1400, 40]]) { c.save(); c.beginPath(); c.rect(840, 1215, 534, 315); c.clip(); c.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * 6.283, q = r * (.75 + .25 * Math.sin(i * 2.7 + x)); c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); c.restore(); }
-    const rug = (x, y, a, b, m) => { c.fillStyle = m; c.fillRect(x - a, y - b, 2 * a, 2 * b); c.strokeStyle = '#f4b62a'; c.lineWidth = 3; c.strokeRect(x - a + 5, y - b + 5, 2 * a - 10, 2 * b - 10); }; rug(1106, 420, 62, 46, '#a82a24');
-    c.fillStyle = 'rgba(255,255,255,.9)'; c.font = '700 30px "Bowlby One",sans-serif'; c.textAlign = 'center'; c.fillText('BLAU', 1106, 1372);
+    // Linien: rot im Norden, blau im Süden, damit man immer weiss, wo man ist
+    for (const [y, m] of [[528, '#c93024'], [1222, '#2f6fd6']]) { c.fillStyle = m; c.fillRect(860, y, 492, 12); }
+    haz(1064, 670, 1070, 806); haz(1142, 670, 1148, 806); haz(1064, 956, 1070, 1092); haz(1142, 956, 1148, 1092); haz(1024, 794, 1188, 800); haz(1024, 962, 1188, 968);
+    for (const x of [1000, 1206]) for (let y = 1270; y < 1456; y += 24) { c.fillStyle = '#f4b62a'; c.fillRect(x, y, 6, 14); }
+    c.fillStyle = 'rgba(255,255,255,.85)'; for (const [x, y, r] of [[866, 1456, 50], [1350, 1456, 60], [1106, 1470, 95]]) { c.save(); c.beginPath(); c.rect(860, 1262, 492, 240); c.clip(); c.beginPath(); for (let i = 0; i <= 20; i++) { const a = i / 20 * 6.283, q = r * (.75 + .25 * Math.sin(i * 2.7 + x)); c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.fill(); c.restore(); }
+    c.fillStyle = '#a82a24'; c.fillRect(1030, 420, 152, 64); c.strokeStyle = '#f4b62a'; c.lineWidth = 3; c.strokeRect(1035, 425, 142, 54);
+    c.font = '700 30px "Bowlby One",sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff5e1'; c.fillText('ROT', 1106, 463); c.fillStyle = 'rgba(255,255,255,.95)'; c.fillText('BLAU', 1106, 1322);
     const tx = new T.CanvasTexture(cv); tx.anisotropy = 4; const f = new T.Mesh(new T.PlaneGeometry(1700 * S, 1290 * S, 40, 30).rotateX(-PI / 2), new T.MeshLambertMaterial({ map: tx })); f.position.set(X(1106), .03, Z(900)); f.receiveShadow = true; g.add(f); }
 
   /* ---- Bausteine ---- */
@@ -66,92 +71,86 @@ window.Fabrik = K => {
   const gift = (x, y, s, m, rb, base = 0) => { const a = X(x), b = Z(y); add(w, box, m, a, base + s / 2, b, s); add(w, box, rb, a, base + s / 2, b, s * 1.02, s * 1.02, s * .2); add(w, box, rb, a, base + s / 2, b, s * .2, s * 1.02, s * 1.02); both(q => add(w, sph, rb, a + q * .2 * s, base + s * 1.08, b, .2 * s, .12 * s, .12 * s, 0, 0, -q * .5)); };
   const sign = (txt, wd, h, bg, fg, x, y, z, ry = 0) => { const k = document.createElement('canvas'); k.width = 768; k.height = Math.round(768 * h / wd); const q = k.getContext('2d'); q.fillStyle = bg; q.fillRect(0, 0, k.width, k.height); q.strokeStyle = fg; q.lineWidth = k.height * .06; q.strokeRect(k.height * .08, k.height * .08, k.width - k.height * .16, k.height * .84); let s = k.height * .6; do { q.font = `${s}px "Bowlby One","Arial Black",sans-serif`; s *= .94; } while (q.measureText(txt).width > k.width * .86); q.fillStyle = fg; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, k.width / 2, k.height * .53); const m = new T.Mesh(new T.PlaneGeometry(wd, h), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k) })); m.position.set(X(x), y, Z(y0s(z))); m.rotation.y = ry; g.add(m); };
   const y0s = z => z, lampe = (x, y, h, s = 3.4) => { const a = X(x), b = Z(y); add(flat, cyl, DARK, a, h - .5, b, .035, 1, .035); add(flat, con, GREEN, a, h - 1.1, b, .55, .42, .55); add(flat, sph, LIT, a, h - 1.3, b, .2); glow(a, h - 1.35, b, s, 0xffb050, g); };
-  // Treppe: n Stufen, jede höchstens 20 cm, damit man einfach hochlaufen kann
-  const treppe = (x0, y0, x1, y1, dir, a, b, m = STEEL) => { const n = Math.ceil(Math.abs(b - a) / .152 - .01); for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, h = a + (b - a) * (i + 1) / (n + (b < a ? 0 : 0)), r = dir === 'x' ? [x0 + (x1 - x0) * t0, y0, x0 + (x1 - x0) * t1, y1] : [x0, y0 + (y1 - y0) * t0, x1, y0 + (y1 - y0) * t1]; const q = [Math.min(r[0], r[2]), Math.min(r[1], r[3]), Math.max(r[0], r[2]), Math.max(r[1], r[3])]; bk(...q, h, { nav: 2 }); B(m, ...q, 0, h - .05); B(GOLD, ...q, h - .05, h); } };
+  // Grosses Geschenk als Deckung
+  const paket = (x0, y0, x1, y1, h, m, rb) => { bk(x0, y0, x1, y1, h); B(m, x0, y0, x1, y1, 0, h); const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, q = 6; B(rb, mx - q, y0 - .6, mx + q, y1 + .6, 0, h + .02); B(rb, x0 - .6, my - q, x1 + .6, my + q, 0, h + .02); B(rb, x0 - .5, y0 - .5, x1 + .5, y1 + .5, h - .14, h + .01); both(s => add(w, sph, rb, X(mx) + s * .3, h + .1, Z(my), .32, .14, .2, 0, 0, -s * .4)); };
+  const oben = [[RED, GOLD], [GREEN, WHITE]], unten = [[BLUE, WHITE], [VIO, GOLD]];
 
-  /* ---- Montagehalle: Laufband im Kreis, drei Trichter ---- */
+  /* ---- Halle: Geschenkmaschine in der Mitte, je ein Band nach Norden und Süden, das in einen Sack führt ---- */
   const V = 1.15, BH = .5, band = (x0, y0, x1, y1, bx, bz) => { bk(x0, y0, x1, y1, BH, { bx: bx * V, belt: bz * V }); B(TIN, x0 + 2, y0 + 2, x1 - 2, y1 - 2, 0, BH - .1); B(BELT, x0 + 3, y0 + 3, x1 - 3, y1 - 3, BH - .1, BH); if (bx && !bz) { B(GOLD, x0, y0, x1, y0 + 4, BH - .22, BH + .04); B(GOLD, x0, y1 - 4, x1, y1, BH - .22, BH + .04); } if (bz && !bx) { B(GOLD, x0, y0, x0 + 4, y1, BH - .22, BH + .04); B(GOLD, x1 - 4, y0, x1, y1, BH - .22, BH + .04); } };
-  band(947, 655, 1263, 712, 1, 0); band(1263, 712, 1320, 1046, 0, 1); band(947, 1046, 1263, 1103, -1, 0); band(890, 712, 947, 1046, 0, -1); band(1263, 655, 1320, 712, .7, .7); band(1263, 1046, 1320, 1103, -.7, .7); band(890, 1046, 947, 1103, -.7, -.7); band(890, 655, 947, 712, .7, -.7); band(1160, 562, 1205, 655, 0, 1); band(1007, 1103, 1053, 1200, 0, 1);
-  for (const [x, y, m] of [[1182, 683, RED], [919, 861, GREEN], [1030, 1074, BLUE]]) { bk(x - 31, y - 31, x + 31, y + 31, 2.5); const a = X(x), b = Z(y); add(w, box, STEEL, a, 1.65, b, 1.98, 1.3, 1.98); for (const s of [-1, 1]) for (const u of [-1, 1]) add(w, box, TIN, a + s * .9, .8, b + u * .9, .18, 1.6, .18); add(w, box, m, a, 2.35, b, 2.06, .16, 2.06); add(w, new T.CylinderGeometry(1.25, .75, 1, 4, 1).rotateY(PI / 4), STEEL, a, 2.95, b); add(w, sph, M(0xff3b3b, 0xaa1111), a + .7, 2.52, b + .7, .12); for (const s of [-1, 1]) { add(w, box, DARK, a + s, 1.02, b, .03, .34, 1.4); add(w, box, DARK, a, 1.02, b + s, 1.4, .34, .03); } }
-  // Kontrollstand, Treppe, Steg
-  bk(1034, 795, 1178, 925, 2); B(STEEL, 1034, 795, 1178, 925, 1.84, 2); B(TIN, 1040, 801, 1172, 919, 0, 1.84); B(GOLD, 1034, 795, 1178, 799, 1.7, 2.02); B(GOLD, 1034, 921, 1178, 925, 1.7, 2.02); B(GOLD, 1034, 795, 1038, 925, 1.7, 2.02);
-  for (const [x, y] of [[1036, 797], [1106, 797], [1176, 797], [1036, 923], [1106, 923], [1176, 923], [1036, 860]]) add(w, cyl, RED, X(x), 2.45, Z(y), .04, .9, .04); B(RED, 1034, 796, 1178, 798, 2.86, 2.92); B(RED, 1034, 922, 1178, 924, 2.86, 2.92); B(RED, 1035, 796, 1037, 924, 2.86, 2.92);
-  crate(1042, 803, 1076, 837, 1.05, 2); crate(1042, 884, 1076, 918, 1.05, 2); crate(1136, 803, 1164, 831, .8, 2); bk(1128, 896, 1172, 918, 3); B(TIN, 1128, 896, 1172, 918, 2, 2.8); B(DARK, 1130, 897, 1170, 912, 2.8, 2.9); for (let i = 0; i < 6; i++) add(w, sph, [RED, GOLD, PINE][i % 3], X(1134 + i * 6.5), 2.93, Z(903), .06);
-  treppe(1178, 832, 1240, 882, 'x', 2.14, 1.06); bk(1240, 828, 1374, 886, 1.06); bk(1374, 828, 1573, 886, 1.06, { nav: 2 }); B(STEEL, 1240, 830, 1573, 884, .98, 1.06); B(GOLD, 1240, 828, 1573, 831, .9, 1.09); B(GOLD, 1240, 883, 1573, 886, .9, 1.09); B(TIN, 1240, 832, 1260, 882, 0, .98); B(TIN, 1323, 832, 1573, 882, 0, .98); treppe(1640, 828, 1573, 886, 'x', 0, 1.06);
-  treppe(840, 690, 890, 605, 'z', 0, 1.1); bk(840, 562, 890, 605, 1.1, { nav: 2 }); B(STEEL, 840, 562, 890, 605, 0, 1.1); treppe(1220, 562, 1318, 605, 'x', 0, 1.1); bk(1318, 562, 1374, 605, 1.1, { nav: 2 }); B(STEEL, 1318, 562, 1374, 605, 0, 1.1); gift(1356, 578, .8, BLUE, WHITE, 1.1); gift(858, 578, .8, RED, GOLD, 1.1);
-  crate(905, 564, 946, 605); crate(951, 564, 992, 605); crate(1174, 1158, 1214, 1198); crate(1219, 1158, 1259, 1198, 2.1); bk(897, 1168, 943, 1198, 1); B(TIN, 897, 1168, 943, 1198, 0, .85); B(RED, 899, 1170, 941, 1196, .85, 1); add(w, cyl, STEEL, X(908), 1.3, Z(1183), .09, .7, .09);
-  for (const [x, y] of [[930, 780], [1290, 780], [930, 1000], [1290, 1000], [1106, 625], [1106, 1145]]) lampe(x, y, 7.4, 4.2);
-  sign('SANTAS FABRIK', 7, 1.3, '#c93024', '#fff5e1', 1106, 5.4, 565.5); sign('LADERAMPE', 3.4, .75, '#2f6fd6', '#fff5e1', 1106, 5.4, 1196.5, PI); sign('STALL', 2.2, .65, '#b5443a', '#fff5e1', 843.5, 2.75, 861, PI / 2); sign('PACKRAUM', 2.9, .7, '#7a49b8', '#fff5e1', 1370.5, 4.2, 857, -PI / 2); sign('KOHLE', 2.2, .6, '#3a3450', '#fff5e1', 1370.5, 3.15, 1132, -PI / 2);
-  for (const y of [640, 760, 1000, 1120]) { B(RED, 840, y - 6, 846, y + 6, 0, 7.4, flat); B(RED, 1368, y - 6 + (y === 640 ? 90 : 0), 1374, y + 6 + (y === 640 ? 90 : 0), 0, 7.4, flat); }
+  band(1070, 670, 1142, 806, 0, -1); band(1070, 956, 1142, 1092, 0, 1);
+  bk(1036, 806, 1176, 956, 3.4); B(TIN, 1034, 804, 1178, 958, 0, .3); B(RED, 1036, 806, 1176, 956, .3, 2.5); B(WHITE, 1035, 805, 1177, 957, 2.5, 2.66); B(STEEL, 1044, 814, 1168, 948, 2.66, 3.4); B(GOLD, 1042, 812, 1170, 950, 3.36, 3.46);
+  for (const y of [805, 957]) { B(DARK, 1074, y - 1, 1138, y + 1, .5, 1.5); B(GOLD, 1068, y - 1.6, 1144, y + 1.6, 1.5, 1.66); for (const x of [1069, 1143]) B(GOLD, x - 2.5, y - 1.6, x + 2.5, y + 1.6, .3, 1.66); }
+  for (const [x, y] of [[1064, 836], [1148, 926]]) { for (let k = 0; k < 5; k++) add(w, cyl, k % 2 ? RED : WHITE, X(x), 3.6 + k * .36, Z(y), .3, .36, .3); add(w, cyl, GOLD, X(x), 5.42, Z(y), .38, .12, .38); }
+  add(w, new T.CylinderGeometry(1.1, .6, .9, 4, 1).rotateY(PI / 4), STEEL, X(1106), 3.95, Z(881)); const stern = add(g, sph, LIT, X(1106), 4.7, Z(881), .3); glow(X(1106), 4.7, Z(881), 3.4, 0xffd060, g); anim.push(t => stern.scale.setScalar(.3 + .06 * Math.sin(t * 5)));
+  sign('GESCHENK-O-MAT', 3.9, .8, '#fff5e1', '#c93024', 1177.2, 1.75, 881, PI / 2); sign('GESCHENK-O-MAT', 3.9, .8, '#fff5e1', '#c93024', 1034.8, 1.75, 881, -PI / 2);
+  for (const [y, m] of [[640, RED], [1122, BLUE]]) { rd(1106, y, 1.02, 1.9); add(w, sph, m, X(1106), .72, Z(y), 1.08, .95, 1.08); add(w, con, m, X(1106), 1.5, Z(y), .85, 1.1, .85); add(w, cyl, WHITE, X(1106), 1.62, Z(y), .62, .26, .62); add(w, cyl, GOLD, X(1106), 1.42, Z(y), .66, .1, .66); add(w, sph, GREEN, X(1106) - .2, 1.85, Z(y), .26); add(w, sph, GOLD, X(1106) + .22, 1.86, Z(y) + .1, .24); }
+  // Deckung: niedrig vor jedem Durchgang, hoch in der Mitte an der Wand
+  for (const [y, m] of [[700, oben], [1017, unten]]) { paket(950, y, 1010, y + 45, 1.06, ...m[0]); paket(1202, y, 1262, y + 45, 1.06, ...m[1]); }
+  paket(860, 846, 930, 916, 2.1, GREEN, GOLD); paket(1282, 846, 1352, 916, 2.1, VIO, GOLD);
+  for (const x of [945, 1267]) for (const y of [600, 881, 1162]) lampe(x, y, 7.4, 4.2);
+  sign('SANTAS BÜRO', 5, 1.1, '#c93024', '#fff5e1', 1106, 4.6, 523.5); sign('LADERAMPE', 5, 1.1, '#2f6fd6', '#fff5e1', 1106, 5.3, 1238.5, PI);
+  for (const y of [705, 1057]) { sign('STALL', 2.6, .75, '#b5443a', '#fff5e1', 863.5, 3.95, y, PI / 2); sign('PACKRAUM', 3, .75, '#7a49b8', '#fff5e1', 1348.5, 3.95, y, -PI / 2); }
+  for (const y of [590, 805, 957, 1172]) for (const x of [863, 1349]) B(y < 881 ? RED : BLUE, x - 3, y - 7, x + 3, y + 7, 0, 7.4, flat);
 
   // Tannengirlande mit Lichtern rund um die Halle
   { const v = [], cl = [], q = new T.Color(), gir = (ax, c, a, b, n) => { const m = Math.round((b - a) * S / 2.2), L = (b - a) / m; for (let i = 0; i < m; i++) for (let k = 0; k < 6; k++) { const t = (k + .5) / 6, p = a + (i + t) * L, y = 4.75 - Math.sin(t * PI) * .5, x = ax ? X(c) + n * .16 : X(p), z = ax ? Z(p) : Z(c) + n * .16; add(flat, low, PINE, x, y, z, ax ? .14 : .26, .15, ax ? .26 : .14, 0, k); if (k % 2) { v.push(x + (ax ? n * .16 : 0), y - .1, z + (ax ? 0 : n * .16)); q.set([0xffd060, 0xff6a6a, 0x8fd8ff, 0xa8ffa8][(i + k) % 4]); cl.push(q.r, q.g, q.b); } if (!k) { add(flat, sph, RED, ax ? x + n * .08 : X(a + i * L), 4.72, ax ? Z(a + i * L) : z + n * .08, .17); } } };
-    gir(0, 562, 846, 960, 1); gir(0, 562, 1240, 1368, 1); gir(0, 1200, 846, 1368, -1); gir(1, 840, 566, 1196, 1); gir(1, 1374, 566, 800, -1); gir(1, 1374, 915, 1196, -1); gir(0, 1215, 846, 1368, 1); gir(0, 281, 1160, 1372, 1);
+    gir(0, 520, 866, 1346, 1); gir(0, 1242, 866, 1346, -1); gir(1, 860, 526, 1236, 1); gir(1, 1352, 526, 1236, -1);
     const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(v, 3)); ge.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); g.add(new T.Points(ge, new T.PointsMaterial({ size: .26, vertexColors: true, transparent: true, depthWrite: false }))); }
 
-  /* ---- Büro und Archiv ---- */
+  /* ---- Büro: alles steht an der Rückwand ---- */
   const regal = (x0, y0, x1, y1, h, seed) => { bk(x0, y0, x1, y1, h); B(WOOD, x0, y0, x1, y1, 0, .12); B(WOOD, x0, y0, x1, y1, h - .1, h); const lx = x1 - x0 > y1 - y0, n = Math.round((lx ? x1 - x0 : y1 - y0) / 6), rows = Math.max(1, Math.floor((h - .2) / .62)); B(EDGE, lx ? x0 : (x0 + x1) / 2 - 2, lx ? (y0 + y1) / 2 - 2 : y0, lx ? x1 : (x0 + x1) / 2 + 2, lx ? (y0 + y1) / 2 + 2 : y1, 0, h); for (const e of [0, 1]) B(WOOD, lx ? (e ? x1 - 3 : x0) : x0, lx ? y0 : (e ? y1 - 3 : y0), lx ? (e ? x1 : x0 + 3) : x1, lx ? y1 : (e ? y1 : y0 + 3), 0, h);
     for (let r = 0; r < rows; r++) { const yy = .12 + r * (h - .2) / rows; if (r) B(WOOD, x0, y0, x1, y1, yy - .05, yy + .02); for (let i = 1; i < n - 1; i++) { const v = (i * 7 + r * 13 + seed) % 11; if (v === 3) continue; const hh = .34 + (v % 4) * .05, p = (lx ? x0 : y0) + i * 6; B([RED, GREEN, BLUE, GOLD, VIO, KRAFT, LEATHER][v % 7], lx ? p : x0 + 4, lx ? y0 + 4 : p, lx ? p + 5 : x1 - 4, lx ? y1 - 4 : p + 5, yy + .02, yy + .02 + hh); } } };
-  regal(1178, 281, 1342, 312, 2.6, 1); regal(1345, 300, 1374, 398, 2.6, 5); regal(1010, 287, 1034, 405, 2.6, 2); regal(975, 287, 998, 405, 2.6, 8); regal(1206, 519, 1300, 546, 1, 4); crate(1168, 514, 1202, 546, .95);
+  regal(880, 300, 1040, 326, 2.6, 1); regal(1290, 300, 1350, 326, 2.6, 5);
+  versetzt(0, 19, () => {
   bk(1062, 281, 1148, 326, 2.4); B(M(0xd8cfc4), 1062, 281, 1148, 322, 0, 2.2); B(M(0xb98d74), 1066, 281, 1144, 312, 2.2, 4.2); B(WOOD, 1056, 281, 1154, 328, 2.1, 2.28); B(DARK, 1080, 300, 1130, 323.5, .1, 1.4); for (const x of [1084, 1106, 1126]) add(w, cyl, BROWN, X(x), .25, Z(318), .1, .8, .1, 0, .3, PI / 2); const fire = [0, 1, 2].map(i => add(g, con, M([0xff7a1e, 0xffc23a, 0xff9a2a][i], [0xc04000, 0xb07000, 0xc05800][i]), X(1094 + i * 12), .6, Z(320), .24, .7, .18)), fg = glow(X(1106), .9, Z(330), 4.5, 0xff8a30, g); anim.push(t => { fire.forEach((f, i) => { f.scale.y = .6 + .22 * Math.sin(t * 11 + i * 2.1); f.rotation.z = Math.sin(t * 7 + i) * .12; }); fg.scale.setScalar(4.4 + .4 * Math.sin(t * 9)); }); for (const x of [1076, 1092, 1122, 1138]) { add(w, box, RED, X(x), 1.85, Z(330), .22, .42, .12); add(w, box, WHITE, X(x), 2.08, Z(330), .26, .12, .15); }
+  });
+  versetzt(-13, -20, () => {
   bk(1180, 378, 1288, 425, 1.05); B(WOOD, 1180, 378, 1288, 425, .93, 1.05); B(BROWN, 1184, 382, 1210, 421, 0, .93); B(BROWN, 1258, 382, 1284, 421, 0, .93); B(BROWN, 1184, 416, 1284, 421, .2, .93); B(WHITE, 1222, 390, 1248, 408, 1.05, 1.09); B(GREEN, 1262, 390, 1276, 406, 1.05, 1.13); add(w, cyl, GOLD, X(1196), 1.25, Z(396), .05, .4, .05); add(w, con, GREEN, X(1196), 1.5, Z(396), .22, .24, .22); glow(X(1196), 1.4, Z(396), 1.8, 0xffc060, g);
   // Santa sitzt am Schreibtisch und winkt
   bk(1212, 338, 1262, 376, 2.3); { const s = new T.Group(); s.position.set(X(1236), .5, Z(360)); w.add(s); add(s, box, LEATHER, 0, .7, -.45, 1.3, 1.9, .25); add(s, box, LEATHER, 0, 0, 0, 1.3, .5, 1); add(s, sph, RED, 0, .7, 0, .58, .62, .48); add(s, cyl, DARK, 0, .6, 0, .59, .13, .5); add(s, box, GOLD, 0, .6, .48, .2, .18, .06); add(s, sph, SKIN, 0, 1.48, 0, .3); add(s, sph, BEARD, 0, 1.27, .16, .32, .31, .21); add(s, sph, SKIN, 0, 1.48, .3, .07); both(q => { add(s, sph, DARK, q * .12, 1.56, .26, .035); add(s, sph, BEARD, q * .1, 1.38, .3, .12, .05, .05); }); add(s, cyl, WHITE, 0, 1.68, 0, .32, .12, .32); add(s, con, RED, .06, 1.96, 0, .27, .55, .27, 0, 0, -.25); add(s, sph, WHITE, .19, 2.22, 0, .09); add(s, cyl, RED, -.5, .8, .2, .12, .6, .12, .9, 0, .3);
     const a = new T.Group(); a.position.set(X(1236) + .48, 1.5, Z(360) + .05); add(a, cyl, RED, 0, .3, 0, .12, .6, .12); add(a, cyl, WHITE, 0, .6, 0, .14, .1, .14); add(a, sph, WHITE, 0, .74, 0, .14); g.add(a); anim.push(t => { a.rotation.z = -.55 + Math.sin(t * 5) * .28 * (Math.sin(t * .7) > -.2 ? 1 : .1); }); }
-  const sessel = (x, y, ry) => { const s = new T.Group(); s.position.set(X(x), 0, Z(y)); s.rotation.y = ry; w.add(s); add(s, box, LEATHER, 0, .35, 0, 1.2, .45, 1.1); add(s, box, LEATHER, 0, .8, -.45, 1.2, .9, .28); both(q => add(s, box, LEATHER, q * .52, .62, .05, .22, .45, 1)); add(s, box, GOLD, 0, .1, 0, 1, .1, .9); rd(x, y, .62, 1.05); };
-  sessel(918, 362, .75); sessel(964, 520, PI); rd(882, 322, .85, .95); { const s = new T.Group(); s.position.set(X(882), 0, Z(322)); s.rotation.y = .75; w.add(s); add(s, box, WOOD, 0, .88, 0, 2.3, .12, 1.1); both(q => add(s, box, BROWN, q * .95, .42, 0, .15, .85, 1)); add(s, cyl, WHITE, 0, .97, 0, .1, 1.3, .1, 0, 0, PI / 2); add(s, box, GOLD, .7, 1, .25, .3, .08, .3); }
-  bk(848, 522, 922, 546, .9); B(WOOD, 848, 522, 922, 546, .78, .9); B(BROWN, 852, 526, 918, 544, 0, .78); for (const [x, y] of [[942, 302], [860, 384], [1356, 440]]) { rd(x, y, .3, 1.5); add(w, cyl, GOLD, X(x), .75, Z(y), .05, 1.5, .05); add(w, cyl, GOLD, X(x), .05, Z(y), .26, .08, .26); add(w, con, M(0xfff0c0, 0x8a6020), X(x), 1.6, Z(y), .34, .42, .34); glow(X(x), 1.6, Z(y), 2.8, 0xffc060, g); } gift(1030, 524, .6, RED, GOLD); gift(1048, 532, .42, GREEN, WHITE);
-  add(w, new T.TorusGeometry(.55, .17, 8, 18), PINE, X(1336), 2.1, Z(543)); for (let i = 0; i < 9; i++) add(w, sph, i % 2 ? RED : GOLD, X(1336) + Math.cos(i * .7) * .55, 2.1 + Math.sin(i * .7) * .55, Z(538), .09); lampe(1106, 430, 4.2); lampe(918, 430, 4.2);
+  });
+  lampe(960, 400, 4.4); lampe(1252, 440, 4.4); sign('STALL', 2.2, .65, '#b5443a', '#fff5e1', 863.5, 3.4, 415, PI / 2); sign('HALLE', 2.4, .65, '#1f7354', '#fff5e1', 1106, 3.85, 496.5, PI); sign('PACKRAUM', 2.8, .65, '#7a49b8', '#fff5e1', 1348.5, 3.4, 415, -PI / 2);
 
-  /* ---- Laderampe mit Schlitten, dahinter die Winternacht ---- */
-  for (const a of [[1182, 1230, 1222, 1270], [1227, 1230, 1267, 1270], [1323, 1405, 1363, 1445], [1278, 1449, 1318, 1489], [1233, 1449, 1273, 1489]]) crate(...a); crate(1323, 1362, 1363, 1402, 2.1); crate(1323, 1449, 1363, 1489, 2.1); bk(907, 1222, 992, 1262, .95); B(WOOD, 907, 1222, 992, 1262, .8, .95); B(BROWN, 912, 1226, 922, 1258, 0, .8); B(BROWN, 977, 1226, 987, 1258, 0, .8);
+  /* ---- Laderampe: Schlitten und Kisten an der Rückwand, dahinter die Winternacht ---- */
+  versetzt(-20, 12, () => {
   { const s = new T.Group(); s.position.set(X(965), 0, Z(1408)); s.rotation.y = PI / 2 - .5; w.add(s); add(s, box, RED, 0, .7, .1, 1.7, .55, 3); add(s, box, RED, 0, 1.05, 1.5, 1.7, .95, .3, -.25); add(s, box, RED, 0, .95, -1.5, 1.6, .5, .25, .5); add(s, box, GOLD, 0, 1, .1, 1.8, .08, 3.05); add(s, box, LEATHER, 0, .95, .7, 1.4, .3, .7); add(s, box, LEATHER, 0, .95, -.5, 1.4, .3, .6); both(q => { add(s, box, GOLD, q * .75, .12, 0, .1, .1, 3.8); add(s, cyl, GOLD, q * .75, .42, -2, .06, .7, .06, -.7); both(u => add(s, cyl, GOLD, q * .75, .3, u, .05, .4, .05)); }); rd(938, 1394, .95, 1.15); rd(972, 1412, .95, 1.15); rd(1000, 1427, .85, 1.15); }
-  for (const x of [880, 1330]) lampe(x, 1300, 5.2); lampe(1106, 1420, 5.2, 4); add(g, box, SN, 0, -.05, Z(1530) + 14, 60, .16, 28); for (let i = 0; i < 9; i++) tree(-11 + i * 2.8, Z(1590) + (i * 5 % 4) * 2.2, 1.5 + (i * 3 % 4) * .35, flat); for (let i = 0; i < 8; i++) add(flat, low, SN, X(1028) + i * .72, .12, Z(1524) + (i % 3) * .2, .7, .3, .5, 0, i); for (const x of [1028, 1186]) for (let k = 0; k < 9; k++) add(flat, cyl, k % 2 ? RED : WHITE, X(x), .25 + k * .5, Z(1500), .2, .5, .2);
+  });
+  crate(1310, 1420, 1350, 1460, 2.1); crate(1268, 1420, 1308, 1460); lampe(945, 1340, 5.2); lampe(1267, 1340, 5.2);
+  sign('STALL', 2.2, .65, '#b5443a', '#fff5e1', 863.5, 3.5, 1347, PI / 2); sign('HALLE', 2.4, .65, '#1f7354', '#fff5e1', 1106, 4.68, 1265.5); sign('PACKRAUM', 2.8, .65, '#7a49b8', '#fff5e1', 1348.5, 3.5, 1347, -PI / 2);
+  versetzt(0, -35, () => { add(g, box, SN, 0, -.05, Z(1530) + 14, 60, .16, 28); for (let i = 0; i < 9; i++) tree(-11 + i * 2.8, Z(1590) + (i * 5 % 4) * 2.2, 1.5 + (i * 3 % 4) * .35, flat); for (let i = 0; i < 8; i++) add(flat, low, SN, X(1028) + i * .72, .12, Z(1524) + (i % 3) * .2, .7, .3, .5, 0, i); for (const x of [1028, 1186]) for (let k = 0; k < 9; k++) add(flat, cyl, k % 2 ? RED : WHITE, X(x), .25 + k * .5, Z(1500), .2, .5, .2); });
 
-  /* ---- Rentierstall und Heudepot ---- */
-  for (const y of [702, 812, 925, 1035]) { bk(286, y - 4, 416, y + 4, 1.45); B(WOOD, 286, y - 3, 414, y + 3, 0, 1.3); B(WHITE, 286, y - 4, 416, y + 4, 1.3, 1.45); }
-  for (const [a, b] of [[595, 616], [681, 725], [789, 836], [902, 948], [1012, 1057], [1121, 1143]]) { bk(411, a, 421, b, 1.45); B(WOOD, 412, a, 420, b, 0, 1.3); B(WHITE, 411, a, 421, b, 1.3, 1.45); }
+  /* ---- Stall: links die Rentiere hinter dem Zaun, rechts ein langer Weg mit Heu ---- */
+  bk(500, 520, 604, 1242, 1.45); for (const y of [.5, .95, 1.36]) B(y > 1.2 ? WHITE : WOOD, 597, 520, 603, 1242, y - .1, y + .1); for (let y = 524; y <= 1240; y += 71.4) B(BROWN, 595, y - 4, 605, y + 4, 0, 1.5); for (const y of [700, 881, 1062]) { B(WOOD, 500, y - 3, 597, y + 3, 0, 1.25); B(WHITE, 500, y - 4, 597, y + 4, 1.25, 1.4); }
   const ballen = (x0, y0, x1, y1, h) => { bk(x0, y0, x1, y1, h); const n = Math.max(1, Math.round((y1 - y0) / 42)), r = Math.round(h / .8); for (let i = 0; i < n; i++) for (let k = 0; k < r; k++) { const a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n; B(HAY, x0 + k * 2, a + 1, x1 - k * 2, b - 1, k * h / r, (k + 1) * h / r - .03); for (const q of [.3, .7]) B(BROWN, x0 + (x1 - x0) * q - 1.5 + k, a + .6, x0 + (x1 - x0) * q + 1.5 + k, b - .6, k * h / r, (k + 1) * h / r); } };
-  ballen(555, 697, 636, 822, 1.6); ballen(555, 937, 636, 1040, 1.6); ballen(640 - 44, 1044, 636, 1080, .8); for (const [a, b] of [[705, 822], [937, 1035]]) { bk(538, a, 546, b, 1.1); for (const y of [.45, .95]) B(BROWN, 540, a, 544, b, y - .08, y + .08); for (let y = a; y <= b; y += (b - a) / 3) B(BROWN, 538, y - 3, 546, y + 3, 0, 1.15); }
-  for (const y of [597, 1111]) { bk(443, y, 535, y + 30, .8); B(BROWN, 443, y, 535, y + 30, 0, .7); B(M(0x8fd0f0, 0x204050), 447, y + 4, 531, y + 26, .7, .74); } for (const [x, y, s] of [[340, 645, 1.7], [330, 975, 1.4], [340, 1095, 1.8], [330, 760, 1.3], [590, 1105, 1]]) add(w, low, HAY, X(x), .1, Z(y), s, .4, s * .9, 0, x);
+  ballen(690, 826, 760, 936, 1.6); ballen(604, 590, 654, 644, .85); ballen(604, 1118, 654, 1172, .85);
+  for (const [x, y, s] of [[530, 560, 1.5], [525, 760, 1.4], [530, 930, 1.6], [525, 1200, 1.4]]) add(w, low, HAY, X(x), .1, Z(y), s, .4, s * .9, 0, x);
   // Ein eigenes Leitrentier: Köbi mit Treichel, Blumenkranz und Lichterkette im Geweih, wie beim Alpaufzug
-  [['Vreni', 648], ['Köbi', 757], ['Rösli', 980], ['Trudi', 1089]].forEach(([n, y]) => { deer(X(345), Z(y), n === 'Köbi'); rd(338, y, .62, 1.75); sign(n, 1.3, .38, n === 'Köbi' ? '#f4b62a' : '#fff5e1', '#1d172b', 423, .85, y + (n === 'Köbi' || n === 'Rösli' ? -52 : 54), PI / 2); });
+  [['Vreni', 610], ['Köbi', 790], ['Rösli', 972], ['Trudi', 1152]].forEach(([n, y]) => { deer(X(555), Z(y), n === 'Köbi'); sign(n, 1.3, .38, n === 'Köbi' ? '#f4b62a' : '#fff5e1', '#1d172b', 606.5, .75, y + 45, PI / 2); });
   function deer(x, z, star) { const dg = new T.Group(), b = new T.Group(); dg.position.set(x, 0, z); dg.rotation.y = -PI / 2; g.add(dg); b.position.copy(dg.position); b.rotation.copy(dg.rotation); w.add(b); const m = star ? M(0xa0683f) : FUR;
     add(b, sph, m, 0, 1.05, .1, .42, .42, .75); add(b, sph, WHITE, 0, .95, .72, .26, .24, .2); add(b, sph, WHITE, 0, 1.2, .85, .09); for (const s of [-1, 1]) for (const q of [-.4, .5]) { add(b, cyl, m, s * .22, .4, q, .075, .8, .075); add(b, cyl, DARK, s * .22, .06, q, .085, .12, .085); } add(b, cyl, m, 0, 1.4, -.6, .17, .7, .17, -.5);
     const hd = new T.Group(), hs = new T.Group(); add(hs, sph, m, 0, 0, 0, .22, .23, .26); add(hs, sph, WHITE, 0, -.08, -.28, .13, .12, .16); add(hs, sph, DARK, 0, -.05, -.44, .055, .045, .04); both(s => { add(hs, sph, DARK, s * .13, .07, -.19, .035); add(hs, sph, m, s * .26, .12, .06, .13, .06, .05, 0, 0, s * .4); add(hs, cyl, BROWN, s * .16, .4, .08, .03, .5, .03, 0, 0, -s * .35); add(hs, cyl, BROWN, s * .33, .62, .04, .025, .36, .025, -.3, 0, -s * .7); add(hs, cyl, BROWN, s * .2, .68, .1, .025, .3, .025, .3, 0, s * .25); });
     if (star) { add(hs, new T.TorusGeometry(.24, .06, 6, 16), PINE, 0, -.05, .16, 1, 1, 1, .3); for (let i = 0; i < 8; i++) add(hs, sph, [RED, WHITE, GOLD][i % 3], Math.cos(i * .785) * .26, -.05 + Math.sin(i * .785) * .26, .12, .06); add(b, box, GOLD, 0, .98, -.82, .3, .34, .24); add(b, cyl, BROWN, 0, 1.25, -.72, .24, .07, .24, -.5); }
     bakeWorld(hs, hd); hd.position.set(0, 1.85, -.82); dg.add(hd); if (star) for (let i = 0; i < 6; i++) glow((i % 2 ? .3 : -.3) * (.7 + i * .08), .3 + i * .09, .05, .28, [0xffd060, 0x7fd0ff, 0x9dff9d][i % 3], hd);
     const o = z * 1.7; anim.push(t => { const eat = Math.sin(t * .35 + o) > .55 ? 1 : 0; hd.userData.e = (hd.userData.e || 0) + (eat - (hd.userData.e || 0)) * .04; const e = hd.userData.e; hd.position.y = 1.85 - e * .75; hd.position.z = -.82 - e * .12; hd.rotation.set(-e * .7 + Math.sin(t * (e > .5 ? 7 : 1.3) + o) * .06, Math.sin(t * .5 + o) * .4 * (1 - e), 0); }); }
-  for (const y of [690, 861, 1050]) lampe(480, y, 4.8);
-  // Lüftungsschacht mit Ringen und Propeller im Gitter
-  for (let x = 655; x < 836; x += 26) { B(TIN, x, 830, x + 5, 833, 0, 2.55, flat); B(TIN, x, 890, x + 5, 893, 0, 2.55, flat); B(TIN, x, 830, x + 5, 893, 2.47, 2.55, flat); } glow(X(740), 2.2, Z(861), 1.6, 0x9fd0ff, g); add(flat, box, M(0xdff0ff, 0x5a7088), X(740), 2.5, Z(861), .9, .06, .5);
+  for (const y of [610, 790, 972, 1152]) lampe(680, y, 4.8);
 
-  /* ---- Geschenkverpackung und Sortierung ---- */
-  crate(1576, 697, 1614, 737, 2.1); crate(1576, 740, 1614, 779); crate(1576, 782, 1614, 821);
-  const tisch = (x0, y0, x1, y1, m = KRAFT) => { bk(x0, y0, x1, y1, 1); B(m, x0, y0, x1, y1, .88, 1); for (const x of [x0 + 4, x1 - 10]) for (const y of [y0 + 4, y1 - 10]) B(BROWN, x, y, x + 6, y + 6, 0, .88); B(BROWN, x0 + 6, y0 + 6, x1 - 6, y1 - 6, .25, .32); };
-  tisch(1693, 717, 1802, 783); tisch(1870, 722, 1918, 825); tisch(1710, 1057, 1820, 1098); gift(1712, 735, .5, RED, WHITE, 1); gift(1768, 738, .62, GREEN, GOLD, 1); gift(1738, 762, .4, BLUE, WHITE, 1); gift(1895, 742, .45, BLUE, GOLD, 1); gift(1892, 800, .5, VIO, WHITE, 1); for (let i = 0; i < 4; i++) gift(1728 + i * 25, 1078, .38, [GREEN, GOLD, VIO, RED][i], WHITE, 1);
-  bk(1668, 598, 1785, 652, 1.6); B(WOOD, 1668, 598, 1785, 652, 0, .2); for (let i = 0; i < 9; i++) for (const k of [0, 1]) add(w, cyl, [RED, GOLD, BLUE, GREEN, PINK, VIO][(i + k * 2) % 6], X(1677 + i * 12.4), .45 + k * .5, Z(625), .19, 1.6, .19, PI / 2);
-  bk(1800, 598, 1876, 640, 1); for (let i = 0; i < 3; i++) add(w, cyl, M(0x7fb8f0), X(1838), .3 + (i === 2 ? .45 : 0), Z(i === 2 ? 619 : 610 + i * 18), .28, 2.3, .28, 0, 0, PI / 2); rd(1903, 615, .42, 1); add(w, cyl, TIN, X(1903), .5, Z(615), .42, 1, .42); bk(1884, 638, 1918, 712, .95); add(w, cyl, RED, X(1901), .45, Z(675), .45, 2.3, .45, PI / 2); for (const q of [645, 675, 705]) add(w, cyl, GOLD, X(1901), .45, Z(q), .46, .12, .46, PI / 2);
-  bk(1868, 942, 1918, 1004, .95); add(w, cyl, PINK, X(1902), .45, Z(973), .45, 1.95, .45, PI / 2); B(PINK, 1868, 944, 1900, 1002, 0, .06); rd(1908, 878, .42, 1.9); add(w, cyl, STEEL, X(1908), .85, Z(878), .36, 1.7, .36); add(w, sph, STEEL, X(1908), 1.7, Z(878), .36); rd(1884, 1062, .8, .95); add(w, cyl, GREEN, X(1884), .45, Z(1062), .42, 2.4, .42, PI / 2, 0, .8); add(w, cyl, GOLD, X(1884), .45, Z(1062), .43, .3, .43, PI / 2, 0, .8);
-  const kiste = (x, y, s, ry) => { rd(x, y, s * .6, s); add(w, box, KRAFT, X(x), s / 2, Z(y), s, s, s, 0, ry); add(w, box, EDGE, X(x), s / 2, Z(y), s * 1.03, .1, s * 1.03, 0, ry); }; kiste(1836, 678, 1, .6); kiste(1602, 932, 1.1, .4); kiste(1834, 1033, 1, .7); crate(1665, 1059, 1703, 1098);
-  band(1742, 783, 1790, 855, 0, -1); band(1742, 920, 1790, 1008, 0, -1); band(1573, 960, 1742, 1008, 1, 0); bk(1703, 853, 1827, 922, 2.5); B(STEEL, 1735, 853, 1797, 922, 1.05, 2.3); B(VIO, 1733, 851, 1799, 924, 2.3, 2.46); for (const x of [1703, 1797]) { B(TIN, x, 860, x + 30, 915, 0, 1.6); B(GOLD, x + 2, 862, x + 28, 913, 1.6, 1.7); } B(DARK, 1742, 852, 1790, 853.5, .5, 1.05); B(DARK, 1742, 921.5, 1790, 923, .5, 1.05); add(w, sph, LIT, X(1766), 2.6, Z(887), .22); const stamp = add(g, box, RED, X(1766), 2.9, Z(887), .9, .3, .9); anim.push(t => { stamp.position.y = 2.75 + .35 * Math.abs(Math.sin(t * 2.4)); });
-  for (const [x, y] of [[1660, 760], [1840, 900], [1660, 1030], [1830, 700]]) lampe(x, y, 4.8);
+  /* ---- Packraum: rechts packen Wichtel hinter Glas, in der Mitte ein Regal, um das man herumläuft ---- */
+  bk(1636, 520, 1712, 1242, 4.8, { wall: 1 }); B(VIO, 1636, 520, 1642, 1242, 0, .45); B(GOLD, 1635, 520, 1643, 1242, .45, .53); B(GOLD, 1635, 520, 1643, 1242, 3.1, 3.2); B(VIO, 1636, 520, 1642, 1242, 3.2, 4.8, flat); for (let y = 523; y < 1243; y += 119.3) B(GOLD, 1635, y - 2.5, 1643, y + 2.5, .45, 3.2);
+  { const gl = new T.Mesh(new T.PlaneGeometry(722 * S, 2.6), new T.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: .13, depthWrite: false })); gl.rotation.y = -PI / 2; gl.position.set(X(1639), 1.8, Z(881)); g.add(gl); }
+  B(TIN, 1645, 522, 1669, 1240, 0, .4); B(BELT, 1646, 522, 1668, 1240, .4, .5); B(GOLD, 1643.5, 522, 1646, 1240, .3, .54); for (let i = 0; i < 9; i++) gift(1706, 560 + i * 80, .5, [RED, GREEN, BLUE, GOLD, VIO][i % 5], WHITE);
+  regal(1513, 826, 1579, 936, 2.1, 3); for (const [y, m] of [[596, oben], [1121, unten]]) paket(1576, y, 1636, y + 45, 1.06, ...m[1]);
+  for (const y of [600, 760, 1002, 1162]) lampe(1545, y, 4.8);
 
-  /* ---- Lager und Kohlenecke ---- */
-  crate(1392, 732, 1436, 776, 2.1); crate(1442, 732, 1490, 776); crate(1498, 732, 1546, 776, 2.1); crate(1508, 690, 1546, 728); bk(1428, 610, 1482, 636, .8); B(KRAFT, 1428, 610, 1482, 636, 0, .3); B(KRAFT, 1432, 612, 1476, 634, .3, .55); B(KRAFT, 1430, 611, 1480, 635, .55, .8); lampe(1474, 690, 3.4);
-  for (const [x, y, h] of [[660, 1003, 2.1], [704, 1003, 1.1], [782, 1003, 2.1], [785, 1045, 1.1], [660, 1047, 1.1], [660, 1100, 2.1], [660, 1145, 1.1], [738, 1156, 1.1], [782, 1159, 2.1]]) crate(x, y, x + 39, y + 38, h); lampe(738, 1105, 3.4);
-  obs.push({ x: X(1450), z: Z(1135), r: 1.05, h: 1 }); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = .15 + (i % 23) / 23 * 1.35; add(w, low, COAL, X(1450) + Math.cos(a) * r * .85, Math.max(.12, .95 - r * .7) + (i % 3) * .06, Z(1135) + Math.sin(a) * r * 1.15, .3 + (i % 4) * .05, .24, .28, i, i * 2); } for (let i = 0; i < 9; i++) add(w, low, COAL, X(1330 + (i * 17) % 60), .08, Z(1120 + (i * 23) % 70), .13, .1, .12, i); add(w, cyl, WOOD, X(1404), .75, Z(1186), .035, 1.5, .035, .2, 0, .15); add(w, box, STEEL, X(1406), .15, Z(1184), .3, .4, .06, .2); lampe(1425, 1100, 3.2, 2.6);
+  /* ---- Gänge: leer, nur Licht ---- */
+  for (const [x, y] of [[730, 415], [730, 1347], [1482, 415], [1482, 1347], [810, 705], [810, 1057], [1402, 705], [1402, 1057]]) lampe(x, y, 3.4, 2.6);
 
-  /* ---- Gänge ---- */
-  for (const [x, y] of [[700, 437], [602, 540], [602, 1200], [700, 1307], [1500, 437], [1610, 535], [1610, 1190], [1500, 1307]]) lampe(x, y, 3.1, 2.6);
-  for (const [x, y] of [[580, 415], [584, 1330], [572, 1318]]) add(w, low, HAY, X(x), .1, Z(y), .8, .35, .8, 0, x); add(w, low, SN, X(1636), .05, Z(1334), .9, .3, .8); gift(1632, 416, .45, RED, GOLD); gift(1618, 412, .32, GREEN, WHITE);
-
-  /* ---- Türen für die bösen Wichtel (Solo): vier in den Gangecken, eine im leeren Stallabteil, eine am Tor ---- */
-  const doors = [[568, 437, PI / 2], [568, 1307, PI / 2], [1644, 437, -PI / 2], [1644, 1307, -PI / 2], [289, 868, PI / 2]].map(([px, py, ry]) => { const x = X(px), z = Z(py), d = new T.Group(); d.position.set(x - Math.sin(ry) * .12, 0, z - Math.cos(ry) * .12); d.rotation.y = ry; const f = new T.Group(); d.add(f); const st = new T.Group();
+  /* ---- Türen für die bösen Wichtel (Solo): vier in den Gangecken, zwei in der Halle, eine am Tor ---- */
+  const doors = [[623, 415, PI / 2], [623, 1347, PI / 2], [1589, 415, -PI / 2], [1589, 1347, -PI / 2], [863, 965, PI / 2], [1349, 797, -PI / 2]].map(([px, py, ry]) => { const x = X(px), z = Z(py), d = new T.Group(); d.position.set(x - Math.sin(ry) * .12, 0, z - Math.cos(ry) * .12); d.rotation.y = ry; const f = new T.Group(); d.add(f); const st = new T.Group();
     add(st, box, DARK, 0, 1.1, -.05, 1.7, 2.2, .2); both(s => add(st, box, GOLD, s * .9, 1.15, .02, .16, 2.3, .22)); add(st, box, GOLD, 0, 2.3, .02, 1.96, .18, .22); add(st, sph, M(0xff3b3b, 0xaa1111), 0, 2.5, .05, .13); bakeWorld(st, f, true);
     const p = [-1, 1].map(s => add(d, box, VIO, s * .42, 1.08, .07, .84, 2.12, .06)), gl = glow(0, 1.3, .3, 2.6, 0xff4060, d); g.add(d); const o = { x: x + Math.sin(ry) * .7, z, ry, open: 0 };
     anim.push((t, dt) => { o.open = Math.max(0, o.open - dt); const k = Math.min(1, o.open * 2.2); p.forEach((m, i) => { m.position.x = (i ? 1 : -1) * (.42 + k * .4); m.scale.x = .84 * (1 - k * .85); }); gl.material.opacity = .2 + k * .75; }); return o; });
-  doors.push({ x: X(1106), z: Z(1512), ry: PI, open: 0 });
+  doors.push({ x: X(1106), z: Z(1477), ry: PI, open: 0 });
 
   bakeWorld(w, g); bakeWorld(flat, g, true);
 
@@ -159,23 +158,22 @@ window.Fabrik = K => {
   const PAL = [0xd3202f, 0x2f6fd6, 0x1c8a5c, 0x7a49b8, 0xf0a02a].map(x => new T.Color(x)), RAW = new T.Color(0xc79a63);
   // Weg als Liste von Punkten, beim Kreis sind die Ecken abgerundet
   const weg = (pts, zu) => { const q = []; for (const [x, y, r] of pts) { if (!r) { q.push([x, y]); continue; } const [cx, cy, R, a0, a1] = r; for (let i = 0; i <= 5; i++) { const a = a0 + (a1 - a0) * i / 5; q.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R]); } } if (zu) q.push(q[0]); const p = q.map(a => [X(a[0]), Z(a[1])]), l = [0]; for (let i = 1; i < p.length; i++) l.push(l[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { len: l[l.length - 1], at(d) { let i = 1; while (i < l.length - 1 && l[i] < d) i++; const k = (d - l[i - 1]) / (l[i] - l[i - 1] || 1), a = p[i - 1], b = p[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[0] - a[0], b[1] - a[1])]; } }; };
-  const e = 34, ring = weg([[1, 1, [1291 - e, 683 + e, e, -PI / 2, 0]], [1, 1, [1291 - e, 1074 - e, e, 0, PI / 2]], [1, 1, [919 + e, 1074 - e, e, PI / 2, PI]], [1, 1, [919 + e, 683 + e, e, PI, PI * 1.5]]], true);
-  const lines = [{ w: ring, n: 24, s: .5, roh: .55 }, { w: weg([[1182, 560], [1182, 680]]), n: 3, s: .5, roh: 1 }, { w: weg([[1030, 1078], [1030, 1202]]), n: 3, s: .5, roh: 0 }, { w: weg([[1573, 984], [1740, 984, 0], [1766, 962], [1766, 785]]), n: 9, s: .46, roh: .62 }];
+  const lines = [{ w: weg([[1106, 806], [1106, 668]]), n: 5, s: .5, roh: -1 }, { w: weg([[1106, 956], [1106, 1094]]), n: 5, s: .5, roh: -1 }, { w: weg([[1657, 1240], [1657, 522]]), n: 16, s: .46, roh: .5 }];
   const N = lines.reduce((a, l) => a + l.n, 0) + 2, bx = new T.InstancedMesh(box, new T.MeshLambertMaterial({ color: 0xffffff }), N), r1 = new T.InstancedMesh(box, WHITE, N), r2 = new T.InstancedMesh(box, WHITE, N); for (const m of [bx, r1, r2]) { m.frustumCulled = false; g.add(m); }
   const mt = new T.Matrix4(), qq = new T.Quaternion(), vv = new T.Vector3(), ss = new T.Vector3(), UP = new T.Vector3(0, 1, 0), set = (i, x, y, z, s, col, rib, ry = 0) => { qq.setFromAxisAngle(UP, ry); vv.set(x, y + s / 2, z); bx.setMatrixAt(i, mt.compose(vv, qq, ss.set(s, s, s))); bx.setColorAt(i, col); const k = rib ? 1 : 0; r1.setMatrixAt(i, mt.compose(vv, qq, ss.set(s * 1.03 * k, s * 1.03 * k, s * .22 * k))); r2.setMatrixAt(i, mt.compose(vv, qq, ss.set(s * .22 * k, s * 1.03 * k, s * 1.03 * k))); };
-  // Arbeiter: kleine Wichtel auf Tischen, Trichtern und am Pult, ausserhalb der Wege
-  const W = [[1712, 768, 1, 0, .95], [1790, 725, 1, 3, .95], [1900, 770, 1, -1.6, .95], [1814, 890, 1.7, 1.6, .9], [1718, 890, 1.7, -1.6, .9], [1812, 1080, 1, 3.1, .9], [1150, 906, 2.9, 3.1, .95], [1062, 1096, 2.5, 0, .8], [1210, 706, 2.5, .8, .8]].map(a => [X(a[0]), a[2], Z(a[1]), a[3], a[4]]);
+  // Arbeiter: kleine Wichtel hinter der Scheibe im Packraum
+  const W = [570, 647, 724, 801, 881, 958, 1035, 1112, 1190].map((y, i) => [X(1690), 0, Z(y), -PI / 2, .95 + (i % 3) * .05]);
   const part = (geo, m, k = 1) => { const o = new T.InstancedMesh(geo, m, W.length * k); o.frustumCulled = false; g.add(o); return o; }, pBody = part(con, M(0x2f8f5f)), pHat = part(con, RED), pHead = part(sph, SKIN), pBeard = part(sph, WHITE), pHand = part(sph, WHITE, 2), pBrim = part(cyl, WHITE);
   const put = (m, i, wk, x, y, z, a, b, d) => { const cs = Math.cos(wk[3]), sn = Math.sin(wk[3]), k = wk[4]; qq.setFromAxisAngle(UP, wk[3]); m.setMatrixAt(i, mt.compose(vv.set(wk[0] + (x * cs + z * sn) * k, wk[1] + y * k, wk[2] + (-x * sn + z * cs) * k), qq, ss.set(a * k, b * k, d * k))); };
 
   /* ---- Zwei Greifarme unter dem Hallendach ---- */
-  const arms = [[1291, 770, 919, 0], [919, 985, 1291, .5]].map(([ax, y, b, off], i) => { const ra = new T.Group(); add(ra, box, STEEL, X(1105), 6.95, Z(y), 14, .2, .3); bakeWorld(ra, g, true); const a = new T.Group(), top = new T.Group(); add(top, box, GOLD, 0, 6.7, 0, .8, .36, .7); bakeWorld(top, a, true); const rope = add(a, cyl, DARK, 0, 6, 0, .035, 1, .035), hand = new T.Group(); a.add(hand); const hs = new T.Group(); add(hs, cyl, TIN, 0, .32, 0, .22, .3, .22); add(hs, box, GOLD, 0, .16, 0, .5, .1, .5); bakeWorld(hs, hand, true);
+  const arms = [[1106, 722, 980, 0], [1106, 1040, 1232, .5]].map(([ax, y, b, off], i) => { const ra = new T.Group(); add(ra, box, STEEL, X(1105), 6.95, Z(y), 14, .2, .3); bakeWorld(ra, g, true); const a = new T.Group(), top = new T.Group(); add(top, box, GOLD, 0, 6.7, 0, .8, .36, .7); bakeWorld(top, a, true); const rope = add(a, cyl, DARK, 0, 6, 0, .035, 1, .035), hand = new T.Group(); a.add(hand); const hs = new T.Group(); add(hs, cyl, TIN, 0, .32, 0, .22, .3, .22); add(hs, box, GOLD, 0, .16, 0, .5, .1, .5); bakeWorld(hs, hand, true);
     const cl = [0, 1, 2, 3].map(k => { const f = new T.Group(); f.rotation.y = k * PI / 2; hand.add(f); const j = new T.Group(); j.position.set(.22, .12, 0); f.add(j); add(j, box, STEEL, .1, -.16, 0, .07, .42, .12, 0, 0, .5); add(j, box, STEEL, .14, -.46, 0, .07, .34, .12, 0, 0, -.35); return j; }); g.add(a); return { ax: X(ax), bx: X(b), z: Z(y), off, a, rope, hand, cl, T: 13, i }; });
   const sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 
   function tick(t, dt) {
-    let i = 0; for (const l of lines) for (let k = 0; k < l.n; k++, i++) { const d = ((k / l.n * l.w.len + t * V) % l.w.len), p = d / l.w.len, [x, z, a] = l.w.at(d), rand = l.w === ring ? 1 : Math.min(1, Math.min(p, 1 - p) * l.w.len * 1.6), done = p > l.roh || (l.w === ring && p < .02); set(i, x, BH, z, Math.max(.001, l.s * rand * (1 - .2 * ((k * 7) % 3) / 2)), done ? PAL[k % 5] : RAW, done, a); }
-    for (const a of arms) { const p = (t / a.T + a.off) % 1, go = sm((p - .26) / .24) - sm((p - .76) / .24), x = a.ax + (a.bx - a.ax) * go; let lo = 5; if (p < .13) lo = 5 + (1.2 - 5) * sm(p / .1); else if (p < .26) lo = 1.2 + 3.8 * sm((p - .14) / .11); else if (p > .5 && p < .62) lo = 5 - 3.8 * sm((p - .5) / .1); else if (p >= .62 && p < .76) lo = 1.2 + 3.8 * sm((p - .64) / .11); const has = p > .12 && p < .63; a.a.position.set(x, 0, a.z); a.hand.position.y = lo; a.rope.position.y = (6.6 + lo + .4) / 2; a.rope.scale.y = 6.2 - lo; for (const j of a.cl) j.rotation.z = has ? -.12 : .4; set(i++, x, lo - .7, a.z, has ? .5 : .001, PAL[a.i], has); }
+    let i = 0; for (const l of lines) for (let k = 0; k < l.n; k++, i++) { const d = ((k / l.n * l.w.len + t * V) % l.w.len), p = d / l.w.len, [x, z, a] = l.w.at(d), rand = Math.min(1, Math.min(p, 1 - p) * l.w.len * 1.6), done = p > l.roh; set(i, x, BH, z, Math.max(.001, l.s * rand * (1 - .2 * ((k * 7) % 3) / 2)), done ? PAL[k % 5] : RAW, done, a); }
+    for (const a of arms) { const p = (t / a.T + a.off) % 1, go = sm((p - .26) / .24) - sm((p - .76) / .24), x = a.ax + (a.bx - a.ax) * go; let lo = 5; if (p < .13) lo = 5 + (1.2 - 5) * sm(p / .1); else if (p < .26) lo = 1.2 + 3.8 * sm((p - .14) / .11); else if (p > .5 && p < .62) lo = 5 - 3.24 * sm((p - .5) / .1); else if (p >= .62 && p < .76) lo = 1.76 + 3.24 * sm((p - .64) / .11); const has = p > .12 && p < .63; a.a.position.set(x, 0, a.z); a.hand.position.y = lo; a.rope.position.y = (6.6 + lo + .4) / 2; a.rope.scale.y = 6.2 - lo; for (const j of a.cl) j.rotation.z = has ? -.12 : .4; set(i++, x, lo - .7, a.z, has ? .5 : .001, PAL[a.i], has); }
     for (const m of [bx, r1, r2]) m.instanceMatrix.needsUpdate = true; if (bx.instanceColor) bx.instanceColor.needsUpdate = true;
     W.forEach((k, n) => { const q = t * 5 + n * 1.9, y = Math.abs(Math.sin(q * .5)) * .05, u = Math.sin(q), v = Math.sin(q + 1.6); put(pBody, n, k, 0, .45 + y, 0, .36, .9, .34); put(pHead, n, k, 0, .98 + y, 0, .2, .2, .2); put(pBeard, n, k, 0, .86 + y, .13, .19, .2, .12); put(pBrim, n, k, 0, 1.11 + y, 0, .22, .08, .22); put(pHat, n, k, 0, 1.4 + y, 0, .2, .55, .2); put(pHand, n * 2, k, -.24, .86 + u * .1, .42 + v * .08, .08, .08, .08); put(pHand, n * 2 + 1, k, .24, .86 - u * .1, .42 - v * .08, .08, .08, .08); });
     for (const m of [pBody, pHat, pHead, pBeard, pHand, pBrim]) m.instanceMatrix.needsUpdate = true;
@@ -187,19 +185,19 @@ window.Fabrik = K => {
   g.scale.set(GR, GH, GR); for (const o of obs) { for (const k of ['x', 'z', 'hx', 'hz', 'r', 'belt', 'bx']) if (o[k]) o[k] *= GR; o.h *= GH; } for (const d of doors) { d.x *= GR; d.z *= GR; }
   const RM = ROOMS.map(r => [X(r[0]), Z(r[1]), X(r[2]), Z(r[3]), r[4]]), at = (x, z) => RM.find(r => x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]), P = (x, y, ...m) => [X(x) * GR, Z(y) * GR, ...m];
   return {
-    name: 'Geschenkfabrik', lim: 26.6 * GR, edge: 29.6 * GR, rs: 2.75, weit: GR, g, obs, tick, doors, bossDoor: doors[5],
-    start: P(1106, 1350, 0),
-    spots: [P(1106, 1360, 0), P(1106, 460, PI), P(480, 670, -PI / 2 - 1.2), P(1650, 1045, .9), P(480, 1075, -PI / 2 + 1), P(1655, 680, PI - .9)],
-    teams: [[P(1106, 440, PI), P(1060, 480, PI), P(1160, 470, PI)], [P(1106, 1360, 0), P(1050, 1320, 0), P(1165, 1330, 0)]],
-    drops: [[1000, 770], [1225, 985], [1106, 1140], [480, 861], [1680, 690], [1470, 665], [740, 1105], [1405, 1140], [1106, 490], [1106, 1290], [1000, 970]].map(a => P(...a)),
+    name: 'Geschenkfabrik', lim: 26.6 * GR, edge: 29.6 * GR, rs: 3.6, weit: 1.15, g, obs, tick, doors, bossDoor: doors[6],
+    start: P(1106, 1345, 0),
+    spots: [P(1106, 1345, 0), P(1106, 445, PI), P(680, 560, PI), P(1546, 1202, 0), P(680, 1202, 0), P(1546, 560, PI)],
+    teams: [[P(1106, 445, PI), P(1030, 445, PI), P(1182, 445, PI)], [P(1106, 1317, 0), P(1030, 1317, 0), P(1182, 1317, 0)]],
+    drops: [[905, 705], [1307, 1057], [983, 881], [1229, 881], [680, 705], [680, 1057], [1484, 881], [1606, 881], [1307, 705], [905, 1057], [650, 881]].map(a => P(...a)),
     // Mögliche Endpunkte des Schlummernebels, alle in der Halle
-    zones: [[995, 960], [1225, 770], [1106, 1150], [1110, 625]].map(a => P(...a)),
-    exits: doors.map(d => [d.x, d.z]), seed: P(1106, 625), seedB: P(1106, 1300),
+    zones: [[975, 800], [1237, 962], [975, 962], [1237, 800]].map(a => P(...a)),
+    exits: doors.map(d => [d.x, d.z]), seed: P(900, 600), seedB: P(1106, 1345),
     // Der General passt nur in die hohen Räume
-    closed: (x, z, r) => z > Z(1524) * GR - r * .5 || (r > 1 && ((at(x / GR, z / GR) || [])[4] || 0) * GH < 5.2),
+    closed: (x, z, r) => z > Z(1489) * GR - r * .5 || (r > 1 && ((at(x / GR, z / GR) || [])[4] || 0) * GH < 5.2),
     roof: (x, y, z) => { const r = y > 2 && at(x / GR, z / GR); return !!r && y > r[4] * GH; },
-    inside: (x, z) => z < Z(1532) * GR, snowZ: Z(1534) * GR,
-    posts: [[852, 6.4, 580], [1362, 6.4, 700], [852, 6.4, 1188], [1362, 6.4, 1188], [1360, 3.7, 415], [1022, 3.7, 535], [1360, 4.6, 1230], [852, 4.6, 1486], [300, 4.2, 610], [628, 4.2, 1125], [1914, 4.2, 832], [1586, 4.2, 1092], [1590, 4.2, 690]].map(([x, y, z]) => [X(x) * GR, y * GH, Z(z) * GR]),
+    inside: (x, z) => z < Z(1497) * GR, snowZ: Z(1499) * GR,
+    posts: [[874, 6.4, 534], [1338, 6.4, 534], [874, 6.4, 1228], [1338, 6.4, 1228], [1338, 3.7, 314], [874, 3.7, 486], [1338, 4.6, 1276], [874, 4.6, 1448], [514, 4.2, 534], [746, 4.2, 1228], [1466, 4.2, 534], [1622, 4.2, 1228]].map(([x, y, z]) => [X(x) * GR, y * GH, Z(z) * GR]),
     crane: (a, c, p, l) => { p.set(Math.sin(a) * 6.8 * GR, 6.5 * GH, Math.cos(a) * 8.4 * GR); l.set(c.x * .3, .9, c.z * .3); },
     light: { sun: [-10, 44, 14], sunI: .4, sky: 0xffeedd, gnd: 0xb09aa8, hemi: .78, warm: [0, 8.2, 3] }
   };

@@ -9,7 +9,7 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 
 ## Dateien
 - `index.html`: das ganze Spiel. Wichtige Stellen über Kommentare suchen: `CFG` (alle Spielwerte), `Karten` (`MAPS`, `setMap`), `Wegfindung` (A* auf Gitter, Sprung über niedrige Mauern), `Slots, Landung, Zuckerstange`, `Mehrspieler`, `Regie` (Kamera für Fondue TV), `Meine Figur`.
-- `fabrik.js`: Karte Geschenkfabrik nach Homies Grundriss, Masse in Bildpunkten des Plans (`X()`, `Z()`). Räume stehen in `ROOMS`, daraus entstehen Wände, Türstürze, Decken, Boden und Kollision von selbst. Büro oben ist Rot, Laderampe unten ist Blau. Treppenstufen höchstens 20 cm, dann läuft man einfach hoch. `GR` und `GH` vergrössern am Schluss alles in der Fläche und in der Höhe. Grenzen je Karte: `lim`, `edge`, `rs` (Radar).
+- `fabrik.js`: Karte Geschenkfabrik, aufgebaut wie die Team Deathmatch Karten in Valorant: Büro (Rot) und Laderampe (Blau) mit je drei Ausgängen, dazwischen Stall, Halle und Packraum als drei Wege, vier Durchgänge, keine Sackgassen. Deckung ist gespiegelt, entweder niedrig (1.06) oder hoch, Kleinkram steht nie im Weg. Masse in Bildpunkten eines Plans (`X()`, `Z()`). Räume stehen in `ROOMS`, daraus entstehen Wände, Decken, Boden und Kollision von selbst. `GR` und `GH` vergrössern am Schluss alles. `versetzt` verschiebt eine fertige Gruppe. Ändert sich der Grundriss, auch `PRE` hochzählen.
 - `sofa.html`: Splitscreen für 2 bis 4 Leute an einem Bildschirm. Lädt `index.html?sofa=0` bis `3` in Rahmen, liest die Controller (Gamepad API) und gibt jedem Rahmen nur seinen eigenen (`Sofa.read`). Die Rahmen reden über `Sofa.netz` statt übers Internet. Mitmachen mit L und R zusammen, alle Controller gemischt. Chrome fasst irgendein linkes und irgendein rechtes Joy-Con zu einem Controller zusammen (Produkt 200e, 22 Knöpfe), auch wenn sie zwei Leuten gehören. `half` zerlegt sie darum, und ein Paar (`t: 'duo'`) bilden die Hälften, auf denen jemand gleichzeitig L und R drückt. Ein einzelnes Joy-Con quer geht mit SL und SR. Chrome erlaubt je nach Version 4 oder 8 Controller, ein Paar zählt als einer. Im Spiel steht der Teil unter `Splitscreen: ein Rahmen, ein Controller` (`padTick`, Zielhilfe `assist`).
 - `netz.js`: Ersatzweg über öffentliche MQTT Dienste, wenn WebRTC nicht klappt. Daten sind verschlüsselt.
 - `symbole.js`: alle Symbole der Oberfläche als SVG (`Symbol64('gun0')`), gezeichnet mit Gemini.
@@ -35,11 +35,17 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Bis zu 6 Spieler (`IDS`), also auch 3 gegen 3.
 - Schlummernebel (`CFG.nebel`, Funktionen `nebel...`): schrumpft gegen Ende der Runde auf einen von vier Punkten (`MAP.zones`, der Host lost aus und schickt `nb` mit). Im Nebel füllt sich `P.sl`, beim fünften Schäfchen schläft man ein (`dead` mit `z: 1`, gibt niemandem einen Punkt). Jedes Gerät rechnet das für seine eigene Figur.
 
-## Bewegung (Desktop zuerst)
-- Sprung steigt langsamer, als er fällt. Nach der Landung kurze Bremse, ausser man springt im Zeitfenster `hopEarly`/`hopLate` wieder ab (Bunnyhop).
+## Bewegung und Schiessen (Desktop zuerst, Vorbild Valorant)
+- Alle Werte in `CFG.player` und `CFG.bloom`. Volles Tempo in 0.1 s, Stillstand in 0.07 s ohne Rutschen (`boden`).
+- Counter-Strafe: Gegenrichtung oder beide Tasten zusammen setzen diese Achse sofort auf 0.
+- Streuung (`streu`) hängt vom Tempo ab und ist im Stand genau 0. Das Fadenkreuz (`kreuz`) zeigt sie.
+- Ducken auf Shift, Schleichen auf C, bewusst nicht Ctrl (Ctrl+W schliesst den Tab). Rennen gibt es nicht mehr, Laufen ist das volle Tempo. Geduckt sind Kamera und Trefferfläche tiefer (`augen`, `tief`), das Feld `u` schickt es an die anderen.
+- Schritte hört man nur im Lauf (`schritte`, `schritteAndere`), das Radar zeigt nahe Gegner nur, wenn sie laut sind.
+- Nach der Landung kurze Bremse, ausser man springt im Zeitfenster `hopEarly`/`hopLate` wieder ab (Bunnyhop, Sprung wird gepuffert).
 - Air Strafe in `airMove`: starkes Lenken nur mit A plus Maus links oder D plus Maus rechts.
 
 ## Offen
+- Ducken hat am Handy noch keinen Knopf.
 - Auf echten Android Handys testen (Samsung Internet: Beitreten klappte vor dem Ersatzweg nicht).
 - iPhone: Leisten durch Wischen ausblenden ist nicht auf echtem Gerät geprüft.
 - Splitscreen mit echten Joy-Cons testen (bisher nur mit simulierten Controllern).

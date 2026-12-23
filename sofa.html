@@ -61,14 +61,14 @@ function half(i,h){const p=pad(i);if(!p)return null;const t=kind(p),a=p.axes,b=(
   if(t==='paar'){x=a[h==='L'?0:2];y=a[h==='L'?1:3];k=h==='L'?b(12,15,13,14,4,6,18,19,8):b(3,1,0,2,5,7,20,21,9)}
   else if(t===h){x=h==='L'?-a[1]:a[1];y=h==='L'?a[0]:-a[0];k=h==='L'?b(2,3,1,0,8,6,4,5,9):b(1,0,2,3,8,7,4,5,9)}else return null;
   const[up,right,down,left,sh,tr,sl,sr,st]=k;return{x,y,up,right,down,left,sh,tr,sl,sr,st}}
-const two=(x,y,rx,ry,jump,fire,load,swap,start)=>({two:true,x:dz(x),y:dz(y),rx:dz(rx),ry:dz(ry),b:{jump,fire,load,swap,ok:jump,start,karte:swap,modus:load}});
+const two=(x,y,rx,ry,jump,fire,load,swap,start,duck,leise)=>({two:true,x:dz(x),y:dz(y),rx:dz(rx),ry:dz(ry),b:{jump,fire,load,swap,duck,leise,ok:jump||duck,start,karte:swap,modus:load}});
 function readSrc(q){if(!q)return null;
-  if(q.t==='K'){const k=c=>key[c]?1:0;return{two:true,x:k('KeyD')-k('KeyA'),y:k('KeyS')-k('KeyW'),rx:k('ArrowRight')-k('ArrowLeft'),ry:k('ArrowDown')-k('ArrowUp'),b:{jump:!!key.Space,fire:!!(key.Enter||key.ControlRight),load:!!key.KeyR,swap:!!key.KeyQ,ok:!!(key.Enter||key.Space),start:!!(key.Escape||key.KeyP),karte:!!key.KeyQ,modus:!!key.KeyR}}}
-  if(q.t==='duo'){const l=half(q.l,'L'),r=half(q.r,'R');return l&&r&&two(l.x,l.y,r.x,r.y,r.down||r.right,r.tr||r.sh,r.left,r.up||l.sh,l.st||r.st)}
+  if(q.t==='K'){const k=c=>key[c]?1:0;return{two:true,x:k('KeyD')-k('KeyA'),y:k('KeyS')-k('KeyW'),rx:k('ArrowRight')-k('ArrowLeft'),ry:k('ArrowDown')-k('ArrowUp'),b:{jump:!!key.Space,fire:!!(key.Enter||key.ControlRight),load:!!key.KeyR,swap:!!key.KeyQ,duck:!!key.ShiftLeft,leise:!!key.KeyC,ok:!!(key.Enter||key.Space),start:!!(key.Escape||key.KeyP),karte:!!key.KeyQ,modus:!!key.KeyR}}}
+  if(q.t==='duo'){const l=half(q.l,'L'),r=half(q.r,'R');return l&&r&&two(l.x,l.y,r.x,r.y,r.down,r.tr||r.sh,r.left,r.up||l.sh,l.st||r.st,r.right,l.tr)}
   if(q.t==='halb'){const j=half(q.i,q.h);return j&&(q.h==='L'?one(j.y,-j.x,j.left,j.down,j.up,j.right,j.sl,j.sr,j.st):one(-j.y,j.x,j.right,j.up,j.down,j.left,j.sl,j.sr,j.st))}
   const p=pad(q.i);if(!p||kind(p)!==q.t)return null;const a=p.axes;
   if(q.t==='mini')return one(a[0],a[1],B(p,0),B(p,1),B(p,2),B(p,3),B(p,4),B(p,5),B(p,9)||B(p,16));
-  return two(a[0],a[1],a[2],a[3],B(p,0)||B(p,1),B(p,7)||B(p,5),B(p,2),B(p,3)||B(p,4),B(p,9)||B(p,8))}
+  return two(a[0],a[1],a[2],a[3],B(p,0),B(p,7)||B(p,5),B(p,2),B(p,3)||B(p,4),B(p,9)||B(p,8),B(p,1)||B(p,11),B(p,6))}
 // Was eine Quelle belegt, damit nie zwei Sitze am gleichen Controller hängen
 const parts=q=>q.t==='duo'?[q.l+'L',q.r+'R']:q.t==='halb'?[q.i+q.h]:[q.t==='K'?'K':q.i+''],taken=q=>{const n=parts(q);return seats.some(s=>s.q&&parts(s.q).some(k=>n.includes(k)))};
 // Alle freien Quellen, die gerade "mitmachen" drücken: L und R zusammen (Paar oder ganzer Controller), SL und SR am einzelnen Joy-Con, Enter an der Tastatur
@@ -88,8 +88,8 @@ function frame(s){s.f=document.createElement('iframe');s.f.src='index.html?sofa=
 function weg(s){try{s.f.contentWindow.G.sofa.still()}catch(e){}s.f.remove();s.f=null}
 function draw(s){for(const c of[...s.e.children])if(c.tagName!=='IFRAME')c.remove();const d=document.createElement('div');if(!s.f){d.className='leer';d.innerHTML=phase==='start'?'':'<p>Mitmachen</p><p><span class="k">L</span> und <span class="k">R</span> zusammen drücken</p><p class="tip">Zwei Joy-Cons, PlayStation, Switch, Xbox<br>Nur ein Joy-Con: SL und SR. Tastatur: Enter</p>';s.e.append(d);return}
   const n=document.createElement('input');n.className='name';n.value=s.name;n.maxLength=12;n.setAttribute('aria-label','Name');n.onchange=()=>{s.name=n.value.trim()||'Spieler '+(s.i+1);n.value=s.name;try{localStorage.setItem('wichtelalarm-sofa-name'+s.i,s.name)}catch(e){}};s.e.append(n);d.className='info';d.innerHTML='<b></b><span></span>';s.e.append(d);info(s)}
-const KN={sw:['A oder B','Links laufen, rechts zielen, ZR schiessen, B springen, X Waffe, Y laden'],ps:['Kreuz','Links laufen, rechts zielen, R2 schiessen, Kreuz springen, Dreieck Waffe, Quadrat laden'],xb:['A','Links laufen, rechts zielen, RT schiessen, A springen, Y Waffe, X laden'],
-  eins:['Unterer Knopf','SR schiessen, unten springen, oben Waffe, links laden, SL halten für seitwärts'],K:['Enter','WASD laufen, Pfeile zielen, Enter schiessen, Leertaste springen, Q Waffe, R laden']};
+const KN={sw:['A oder B','Links laufen, rechts zielen, ZR schiessen, B springen, A ducken, X Waffe, Y laden'],ps:['Kreuz','Links laufen, rechts zielen, R2 schiessen, Kreuz springen, Kreis ducken, Dreieck Waffe, Quadrat laden'],xb:['A','Links laufen, rechts zielen, RT schiessen, A springen, B ducken, Y Waffe, X laden'],
+  eins:['Unterer Knopf','SR schiessen, unten springen, oben Waffe, links laden, SL halten für seitwärts'],K:['Enter','WASD laufen, Pfeile zielen, Enter schiessen, Leertaste springen, Shift ducken, Q Waffe, R laden']};
 function info(s){const d=s.e.querySelector('.info');if(!d)return;const g=G(s),a=g?g.name():['Lädt',''],q=s.q,m=q&&KN[q.t==='halb'||q.t==='mini'?'eins':q.t==='K'?'K':q.m],t=q?(s.ok?'Bereit! '+m[1]:(q.t==='duo'?'Linker Stick':q.t==='K'?'WASD':'Stick')+': Figur und Waffe. '+m[0]+': bereit'):'Controller weg. Drück nochmals L und R';if(d.t!==a+t){d.t=a+t;d.firstChild.textContent=a[0]+(a[1]?', '+a[1]:'');d.lastChild.textContent=t;d.lastChild.className=s.ok?'ok':''}}
 function choice(){for(const i of[0,1]){$('k'+i).setAttribute('aria-pressed',o.map===i);$('m'+i).setAttribute('aria-pressed',o.mode===i)}try{localStorage.setItem('wichtelalarm-sofa',JSON.stringify(o))}catch(e){}}
 for(const i of[0,1]){$('k'+i).onclick=()=>{o.map=i;choice()};$('m'+i).onclick=()=>{o.mode=i;choice()}}choice();

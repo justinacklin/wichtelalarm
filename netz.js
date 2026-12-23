@@ -41,7 +41,7 @@ class Mqtt {
   stop() { this.dead = true; clearInterval(this.beat); try { this.ws.close(); } catch (e) {} }
 }
 
-const setup = async code => { const t = await sha('wichtel-raum5-' + code), k = await sha('wichtel-key-' + code);
+const setup = async code => { const t = await sha('wichtel-raum6-' + code), k = await sha('wichtel-key-' + code);
   return { base: 'wichtelalarm/' + [...t.slice(0, 10)].map(x => x.toString(16).padStart(2, '0')).join('') + '/', key: await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt', 'decrypt']) }; };
 const lock = async (key, o) => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(o)))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r; };
 const open = async (key, b) => JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))));
