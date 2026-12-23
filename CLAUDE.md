@@ -11,8 +11,17 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - `index.html`: das ganze Spiel. Wichtige Stellen über Kommentare suchen: `CFG` (alle Spielwerte), `Karten` (`MAPS`, `setMap`), `Wegfindung` (A* auf Gitter, Sprung über niedrige Mauern), `Slots, Landung, Zuckerstange`, `Mehrspieler`, `Regie` (Kamera für Fondue TV), `Meine Figur`.
 - `fabrik.js`: Karte Geschenkfabrik, gespiegelt an x = 0. Rot ist links, Blau rechts.
 - `netz.js`: Ersatzweg über öffentliche MQTT Dienste, wenn WebRTC nicht klappt. Daten sind verschlüsselt.
+- `symbole.js`: alle Symbole der Oberfläche als SVG (`Symbol64('gun0')`), gezeichnet mit Gemini.
+- `buehne.js`: Startbildschirm. `Beat` berechnet die Trap-Version von Jingle Bells (140 BPM, c-Moll) beim Laden in etwa einer halben Sekunde, `Buehne` stellt die Figuren mit Sonnenbrillen auf, lässt sie nicken und schneidet die Kamera alle vier Takte.
 - `verbindung.html`: Testseite für Verbindungsprobleme.
-- Bei Änderungen an `fabrik.js` oder `netz.js` die Nummer `?v=` in `index.html` (und `verbindung.html`) erhöhen, sonst laden Handys die alte Datei.
+- Bei Änderungen an einer `.js` Datei die Nummer `?v=` in `index.html` (und `verbindung.html`) erhöhen, sonst laden Handys die alte Datei.
+
+## Oberfläche
+- Leitidee: Emailleschilder und Blechtasten von Fondue TV. Farben und Schriften stehen als Variablen in `:root` (Rot, Crème, Eisen, Käse, Eis). Deckende Flächen mit dunkler Kontur, kein Glas, keine weichen Schatten.
+- Nur zeigen, was man gerade braucht. Kein Bildschirm darf scrollen, auch nicht bei 740 x 340 (Handy quer).
+- Bausteine: `.plate` (Tafel), `.b` (Knopf), `.b.red` (Hauptaktion, höchstens eine pro Bildschirm), `.seg` (Auswahl), `.ic` (Symbolknopf). `--z` vergrössert alles auf grossen Bildschirmen und am Fernseher.
+- Bildschirme stehen in `SCR`, umschalten mit `show(id)`. Einstellungen (Ton, Vollbild, Empfindlichkeit, Tasten) im Bereich `Einstellungen`, Tasten in `ACT` und `bind`.
+- Browser erlauben Ton erst nach dem ersten Klick, darum der Vorspann `intro`.
 
 ## Mehrspieler
 - Stern: alle Gäste verbinden sich mit dem Host (PeerJS), der Host leitet weiter und zählt Punkte. Host kann auch ein Fernseher sein, der nur zuschaut (id ab 10).
