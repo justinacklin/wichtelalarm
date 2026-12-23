@@ -3,7 +3,7 @@
    Eigener Dienst: index.html?broker=wss://meinserver.ch:8084/mqtt */
 {
 const Q = new URLSearchParams(location.search);
-const BROKERS = Q.get('broker') ? [Q.get('broker')] : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TEST = ['wss://test.mosquitto.org:8081/mqtt', 'wss://ws.postman-echo.com/raw'];
+const BROKERS = Q.get('broker') ? [Q.get('broker')] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://public.cloud.shiftr.io/'], LOGIN = { 'wss://public.cloud.shiftr.io/': ['public', 'public'] };
 const enc = new TextEncoder(), dec = new TextDecoder(), rid = () => Math.random().toString(36).slice(2, 12);
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 
@@ -14,7 +14,7 @@ class Mqtt {
     if (this.dead) return;
     let ws; try { ws = this.ws = new WebSocket(this.url, 'mqtt'); } catch (e) { return; }
     ws.binaryType = 'arraybuffer'; let buf = new Uint8Array(0);
-    ws.onopen = () => (this.log = 'Leitung offen, aber keine Antwort', this.pkt(0x10, [...this.str('MQTT'), 4, 2, 0, 40, ...this.str('wa' + rid())]));
+    ws.onopen = () => (this.log = 'Leitung offen, aber keine Antwort', this.pkt(0x10, [...this.str('MQTT'), 4, LOGIN[this.url] ? 0xC2 : 2, 0, 40, ...this.str('wa' + rid()), ...(LOGIN[this.url] || []).flatMap(x => this.str(x))]));
     ws.onmessage = e => {
       const a = new Uint8Array(e.data), n = new Uint8Array(buf.length + a.length); n.set(buf); n.set(a, buf.length); buf = n;
       for (;;) {
@@ -57,7 +57,7 @@ class Conn {
 }
 
 window.Netz = {
-  BROKERS, TEST: Q.get('broker') ? [] : TEST,
+  BROKERS,
   // Für den Verbindungstest: schickt eine Nachricht über genau einen Dienst an sich selbst
   ping(url, done) { const t = 'wichtelalarm/test/' + rid(), a = performance.now(); let b = 0; const m = new Mqtt(url, [t], () => { if (m.dead) return; m.stop(); done(true, Math.round(performance.now() - b) + ' ms, verbunden nach ' + Math.round(b - a) + ' ms'); }, x => { b = performance.now(); x.pub(t, enc.encode('x')); }); setTimeout(() => { if (!m.dead) { m.stop(); done(false, m.log || 'keine Antwort'); } }, 12000); },
   host(code, onConn, onUp) {
