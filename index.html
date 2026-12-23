@@ -41,6 +41,13 @@ button:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
 #best{margin:12px 0 0;font-size:15px}
 @media(max-width:700px){#menu{align-content:safe end;background:linear-gradient(0deg,rgba(52,28,82,.94) 45%,transparent 90%)}#menu>div{max-width:none}#menu p{margin:8px 0 12px;font-size:16px}}
 </style>
+<style>
+#turn{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#34205a;touch-action:none}
+#turn h2{font-size:36px}#turn p{margin:0;max-width:30ch}#turn small{font-size:14px;max-width:34ch}
+#turn i{width:58px;height:104px;border:6px solid var(--snow);border-radius:14px;margin:26px 0;animation:turn 2.4s ease-in-out infinite}
+@keyframes turn{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+</style>
+<div id="turn" role="alert" hidden><i></i><h2>Dreh dein Handy</h2><p id="turnP"></p><small>Passiert nichts? Dann ist die Drehsperre an. Schalte sie im Kontrollzentrum oder in den Schnelleinstellungen aus.</small></div>
 <section id="menu" class="screen"><div>
   <h1>Wichtelalarm</h1>
   <p>Die Wichtel sind durchgedreht und stürmen den Dorfplatz. Schnapp dir deine Schneeballpistole und rette Weihnachten: 10 Wellen, 2 Bosse.</p>
@@ -171,7 +178,7 @@ button:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
 {
 const $=i=>document.getElementById(i),R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T=THREE;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let auto=true,sens=1,skin=[5,0],figT=0,prev=null;
+let blk=false,auto=true,sens=1,skin=[5,0],figT=0,prev=null;
 let touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;
 
 /* ---------- Spielwerte: hier kannst du alles anpassen ---------- */
@@ -439,7 +446,7 @@ function step(dt){G.time+=dt;
   P.vy-=CFG.player.gravity*dt;P.p.y+=P.vy*dt;if(P.p.y<=gr){P.p.y=gr;P.vy=0}
   P.bob+=Math.hypot(P.vx,P.vz)*dt*1.5;P.safe-=dt;G.cool-=dt;if(G.storm>0){G.storm-=dt;if(G.storm<=0)hudAmmo()}
   if(G.loading>0){G.loading-=dt;if(G.loading<=0){G.ammo=stat.mag();S.load();hudAmmo()}}
-  if((!duel()||(G.phase==='fight'&&!G.fell))&&G.cool<=0&&(inp.fire||(touch&&auto&&G.loading<=0&&aimed())))shoot();look();
+  if((!duel()||(G.phase==='fight'&&!G.fell))&&G.cool<=0&&!blk&&(inp.fire||(touch&&auto&&G.loading<=0&&aimed())))shoot();look();
   if(G.comboT>0){G.comboT-=dt;if(G.comboT<=0){G.combo=1;hud()}}
   // Nachschub
   G.spawnT-=dt;const cap=Math.min(12,3+G.wave);if(G.queue.length&&G.spawnT<=0&&G.foes.length<cap){const t=G.queue.shift(),b=spawn(t);G.spawnT=rnd(.5,1.5);if(t==='boss'){$('boss').hidden=false;hudBoss(b)}if(t==='gold')say('Goldener Wichtel!','Schnapp ihn dir, bevor er abhaut');hud()}
@@ -496,7 +503,7 @@ let baseFov=72;
 let last=0,shown='';
 function frame(ms){requestAnimationFrame(frame);const t=ms/1000;let dt=Math.min(.05,t-last||0);last=t;music();
   if(G.state==='pause')return;if(G.slow>0){G.slow-=dt;dt*=.3}
-  if(duel())duelTick(dt);if(G.state==='play')step(dt);fx(dt,t);
+  turnCheck();if(duel())duelTick(dt);if(G.state==='play'&&(!blk||duel()))step(dt);fx(dt,t);
   if(G.state==='menu'){menuCam(t);guns.forEach(g=>g.visible=false)}else{P.shake=Math.max(0,(P.shake||0)-dt);P.kick=(P.kick||0)*Math.exp(-14*dt);const q=calm?0:P.shake*.09,mv=P.p.y>groundAt(P.p.x,P.p.z,P.p.y)+.05?0:Math.min(1,Math.hypot(P.vx||0,P.vz||0)/5);
     cam.position.set(P.p.x,P.p.y+1.65+(calm?0:Math.sin(P.bob*2)*.035*mv),P.p.z);cam.rotation.set(P.pitch+P.kick+rnd(-q,q),P.yaw+rnd(-q,q),0);
     if(duel()&&G.fell)watch(dt);else if(cam.fov!==baseFov){cam.fov=baseFov;cam.updateProjectionMatrix()}guns.forEach((g,i)=>{const u=g.userData;g.visible=!(duel()&&G.fell)&&(i===0||!!lv('dual'));u.kick*=Math.exp(-13*dt);const r=G.loading>0?Math.sin(clamp(G.loading/stat.reload(),0,1)*Math.PI):0,nar=clamp(cam.aspect,.55,1);g.position.set(u.side*(.27*nar+Math.cos(P.bob)*.008*mv),-.24-Math.abs(Math.sin(P.bob))*.012*mv-r*.13,-.5+u.kick*.09);g.rotation.set(u.kick*.35-r*.8,u.side*.06,u.side*r*.9);u.ws.forEach((w,j)=>w.visible=j===skin[1]);const wd=u.ws[skin[1]].userData;if(skin[1]===2)g.rotation.x+=u.kick*.5;wd.load.scale.setScalar(wd.ls*Math.max(.05,G.ammo/stat.mag()))});radar();pops(dt);if(duel())tags(dt)}
@@ -559,6 +566,8 @@ tl.addEventListener('pointermove',e=>{if(e.pointerId===mvId){let x=e.clientX-sti
 const up=e=>{if(e.pointerId===mvId){mvId=null;inp.f=inp.s=0;stick.hidden=true;stick.firstChild.style.transform=''}else if(lk[e.pointerId]){if(lk[e.pointerId].fire)inp.fire=false;delete lk[e.pointerId]}};tl.addEventListener('pointerup',up);tl.addEventListener('pointercancel',up);
 
 /* ---------- Handy ---------- */
+// Gespielt wird auf dem Handy nur quer. Solo wartet so lange, im Mehrspieler läuft das Spiel weiter
+function turnCheck(){const up=touch&&innerHeight>innerWidth&&Math.min(screen.width,screen.height)<600,b=up&&G.state==='play'&&!G.open;if(b){inp.fire=inp.jump=false;inp.f=inp.s=0}if(b!==blk){blk=b;$('turn').hidden=!b;$('turnP').textContent=duel()?'Schnell, das Spiel läuft schon!':'Wichtelalarm spielst du im Querformat.'}}
 let wl=null;async function awake(){try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function full(f){if((!touch&&!f)||document.fullscreenElement)return;try{const p=document.documentElement.requestFullscreen({navigationUI:'hide'});p&&p.then(()=>touch&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
 try{auto=localStorage.getItem('wichtelalarm-auto')!=='aus';sens=+localStorage.getItem('wichtelalarm-tempo')||1}catch(e){}
@@ -581,7 +590,7 @@ function peerOpts(){const o={debug:0},m=new URLSearchParams(location.search).get
 function busy(b){$('host').disabled=$('join').disabled=b}
 function lobby(){show('duel');$('duelForm').hidden=inRoom;$('duelInfo').hidden=inRoom;$('room').hidden=!(inRoom&&isHost);$('go4').hidden=!(inRoom&&G.id===chief);mark();const l=$('plist');$('duelFig').hidden=!!G.spec;l.textContent='';if(inRoom)for(const id of Object.keys(names)){const e=document.createElement('li');e.textContent=names[id]+(+id===chief?' (Chef)':'');e.style.borderColor='#'+COL[id].toString(16);l.append(e)}
   for(const id of Object.keys(specs)){const e=document.createElement('li');e.textContent=specs[id]+' (schaut zu)';e.style.borderColor='#8b7aa0';l.append(e)}
-  const n=Object.keys(names).length;$('go4').disabled=n<2;if(inRoom)net(n<2?'Warte auf Mitspieler':G.id===chief?(n<4?'Bereit. Es hat noch Platz.':'Alle da, los geht es!'):(names[chief]||'Der Chef')+' startet das Spiel.')}
+  const n=Object.keys(names).length;$('go4').disabled=n<2;if(inRoom)net(n<2?'Warte auf Mitspieler':G.id===chief?(n<4?'Bereit. Es hat noch Platz.':'Alle da, los geht es!'):(names[chief]||'Der Chef')+' startet das Spiel.');if(inRoom&&touch&&innerHeight>innerWidth)net($('netMsg').textContent+' Halte dein Handy schon mal quer.')}
 function hangUp(){clearTimeout(tryT);send({t:'bye'});const p=peer;peer=link=null;conns=[];names={};specs={};inRoom=false;G.spec=false;mark();if(p)setTimeout(()=>p.destroy(),200)}
 function lost(msg){if(!peer)return;hangUp();if(duel())toMenu();busy(false);lobby();net(msg||'Die Verbindung zum Host ist abgebrochen.')}
 function netError(e){const k=e&&e.type;if(k==='unavailable-id'&&isHost&&!inRoom){hostRoom();return}if(inRoom)return;if(peer){const p=peer;peer=link=null;p.destroy()}clearTimeout(tryT);busy(false);
