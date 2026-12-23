@@ -1,8 +1,9 @@
 # Wichtelalarm
 
-Weihnachtlicher Schneeball-Shooter im Browser. Alles steckt in `index.html`.
+Weihnachtlicher Schneeball-Shooter im Browser, für PC, Handy und Fernseher. Alles steckt in `index.html`.
 
 - **Solo:** 10 Wellen gegen freche Wichtel, danach endlos.
-- **Online Duell:** 1 gegen 1, wer zuerst 5 Runden gewinnt.
+- **Mehrspieler:** 2 bis 4 Spieler, jeder gegen jeden, beitreten per QR Code oder Raumcode.
+- **Zuschauer:** Der Fernseher zeigt das Spiel mit automatischer Kamera.
 
-Eigener Vermittlungsserver für das Duell (`npm install peer`): `index.html?server=meinserver.ch:9000`
+Eigener Vermittlungsserver (`npm install peer`): `index.html?server=meinserver.ch:9000`
