@@ -250,7 +250,7 @@ html.tall,html.tall body{height:auto;overflow:visible;touch-action:pan-y}html.ta
 <script src="netz.js?v=7"></script>
 <script src="symbole.js?v=1"></script>
 <script src="lieder.js?v=1"></script>
-<script src="buehne.js?v=2"></script>
+<script src="buehne.js?v=3"></script>
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T=THREE;
@@ -1018,7 +1018,7 @@ function padTick(dt){const p=BUS.read(SOFA);if(!p){inp.f=inp.s=0;inp.fire=false;
   if(p.two){inp.s=p.x;P.yaw-=cv2(p.rx)*3.4*p.t*dt;P.pitch=clamp(P.pitch-cv2(p.ry)*2.1*p.t*dt,-1.2,1.2)}else{inp.s=p.b.seit?p.x:0;if(!p.b.seit)P.yaw-=cv2(p.x)*2.9*p.t*dt}
   inp.fire=!!p.b.fire;if(e.jump)P.jb=0;if(e.load)reload();if(e.swap)swap(G.slot?0:1);assist(dt,!p.two)}
 if(BUS){const still=()=>{};S.foe=still;if(SOFA>0)S.kettle=S.win=S.pick=still;
-  G.sofa={name:()=>[FIGS[skin[0]],GUNS[skin[1]]],fig(){G.state==='menu'&&openFig('menu')},
+  G.sofa={still(){try{music=()=>{};master.disconnect()}catch(e){}},name:()=>[FIGS[skin[0]],GUNS[skin[1]]],fig(){G.state==='menu'&&openFig('menu')},
     host(n,o){$('nick').value=n;want=false;opt=okOpt(o);hostRoom()},join(code,n,tv){$('nick').value=n;$('code').value=code;joinRoom(!!tv)},code:()=>$('bigCode').textContent,
     count:()=>Object.keys(names).length+Object.keys(specs).length,start:()=>startMatch(),state:()=>G.state,mode:()=>G.mode}}
 function size(){scale();const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=baseFov=w<h?82:w>h*2.2?56:72;cam.updateProjectionMatrix()}

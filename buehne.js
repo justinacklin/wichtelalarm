@@ -70,7 +70,7 @@ function shades(p,y,z,s,form,c){const o=new T.Group();o.position.set(0,y,z);o.sc
 /* Ruhende Teile zusammenfassen, damit das Handy nicht 500 Einzelteile zeichnen muss */
 function pack(o){const u=o.userData,b=u.body,h=u.hat;for(const c of b.children.slice())if(!c.visible)b.remove(c);b.remove(h);const nb=new T.Group();o.remove(b);bakeWorld(b,nb,true);const hp=h.position.clone(),nh=new T.Group();h.position.set(0,0,0);bakeWorld(h,nh,true);nh.position.copy(hp);nb.add(nh);o.add(nb);u.body=nb;u.hat=nh}
 const HEAD=[[.055,.225,.95,0],[-.075,.4,1.12,3],[-.07,.405,1.15,2],[-.1,.37,1.05,1],[.045,.21,.85,1],[0,.255,.95,0]],HC=[GOLD,RED,GOLD,M(0xe08fb0),GOLD,SN];
-function put(o,x,z,s,ry,amp,y=0){o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.y=ry;g.add(o);cr.push({u:o.userData,amp,off:cr.length*.37});return o}
+function put(o,x,z,s,ry,amp,y=0){o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.y=ry;g.add(o);cr.push({u:o.userData,amp,off:cr.length*.37,x,z,ry,s,y:y+(o.userData.hat.position.y+.1)*s});return o}
 function gift(x,z,s,c,r){const o=new T.Group();add(o,box,M(c),0,s/2,0,s,s,s);add(o,box,r,0,s/2,0,s*1.02,s*1.02,s*.2);add(o,box,r,0,s/2,0,s*.2,s*1.02,s*1.02);const n=new T.Group();bakeWorld(o,n,true);n.position.set(x,0,z);g.add(n)}
 function cast(skin){const k=skin.join();if(k===key)return;key=k;while(g.children.length)g.remove(g.children[0]);cr.length=0;
   // Vorne steht immer die eigene Figur
@@ -87,14 +87,21 @@ function cast(skin){const k=skin.join();if(k===key)return;key=k;while(g.children
   for(const q of[-1,1]){const h=new T.Group();h.position.set(q*5.6,.1,4.6);g.add(h);add(h,coneG,beam(q),0,5.5,0,2,11,2,Math.PI);cr.beams=cr.beams||[];cr.beams.push(h)}}
 const coneG=new T.ConeGeometry(1,1,28,1,true),fade=(()=>{const c=document.createElement('canvas');c.width=4;c.height=128;const k=c.getContext('2d'),l=k.createLinearGradient(0,0,0,128);l.addColorStop(0,'#fff');l.addColorStop(.45,'#777');l.addColorStop(1,'#000');k.fillStyle=l;k.fillRect(0,0,4,128);return new T.CanvasTexture(c)})();const bm={};function beam(q){return bm[q]||(bm[q]=new T.MeshBasicMaterial({map:fade,color:q<0?0xf4b62a:0x59b7ff,transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false,fog:false,side:T.DoubleSide}))}
 const e01=x=>x<0?0:x>1?1:x*x*(3-2*x),mix=(a,b,k)=>a+(b-a)*k,from=new T.Vector3,look=new T.Vector3;
-/* Vier Einstellungen zu vier Takten: Position, Blickpunkt, Blickwinkel */
-const SH=[k=>[mix(-.9,-.2,k),mix(1,.85,k),mix(15.1,13.7,k),0,2.05,7.5,50],k=>[mix(-2.6,2.3,e01(k)),1.15,12.5,mix(-1.7,1.5,e01(k)),1.25,8.8,37],k=>[mix(1.7,1.1,k),.45,12.6,.6,mix(1.9,3,e01(k)),6.3,54],k=>{const a=mix(.62,.12,e01(k));return[Math.sin(a)*6.6,2.2,8.2+Math.cos(a)*6.6,0,1.55,7.7,43]}];
+/* Kamera: Position, Blickpunkt, Blickwinkel. k läuft in jeder Einstellung von 0 bis 1 */
+// Nahaufnahme von Figur n (Reihenfolge wie in cast, 0 ist die eigene, 9 der Schneemann, 10 der General). d Abstand, a Winkel, h Höhe
+const nah=(n,d,a,h,f=34)=>k=>{const c=cr[n],s=c.s,w=c.ry+mix(a,a*.45,k),r=d*s*mix(1.12,.92,e01(k));return[c.x+Math.sin(w)*r,c.y+h*s,c.z+Math.cos(w)*r,c.x,c.y,c.z,f]};
+const kette=k=>[mix(2.3,1.5,k),mix(1.7,2.1,k),mix(9.3,8.6,k),1.75,mix(2,2.35,k),6.4,42],reihe=k=>[mix(-3.1,2.9,k),1.5,mix(10.9,11.2,k),mix(-2.2,2.2,k),1.4,8.6,46];
+const tief=k=>[mix(1.7,1.1,k),.45,12.6,.6,mix(1.9,3,e01(k)),6.3,54],bogen=k=>{const a=mix(.8,-.5,e01(k));return[Math.sin(a)*6.2,2,8.2+Math.cos(a)*6.2,0,1.6,7.7,43]},kran=k=>[mix(-2.4,-.4,k),mix(5.2,1.6,e01(k)),mix(14.2,13.4,k),0,1.7,7.6,46],auf=k=>[0,mix(1.6,1,e01(k)),mix(11.6,15,e01(k)),0,mix(1.6,2.1,k),7.5,50];
+// Schnittplan: [Takte, Einstellung]. VOR läuft über die vier ruhigen Takte am Anfang, CLIP danach in der Schleife, immer genau auf den Schlag
+const VOR=[[1,nah(0,1.7,.5,.05)],[1,kette],[.5,nah(1,1.8,.45,-.1)],[.5,nah(2,1.8,-.45,-.1)],[1,auf]];
+const CLIP=[[.5,nah(0,1.5,.3,.12)],[.5,nah(10,2.6,-.5,-.3)],[1,tief],[1,reihe],[.5,nah(4,1.8,-.4,0)],[.5,nah(3,1.8,.4,0)],[1,bogen],[1,kette],[.5,nah(2,1.7,.5,-.1)],[.5,nah(1,1.7,-.5,-.1)],[1,kran]];
+const schnitt=(l,b)=>{b%=l.reduce((a,q)=>a+q[0],0);for(const[n,f]of l){if(b<n)return f(b/n);b-=n}return l[0][1](0)},weit=k=>[mix(-.9,-.2,k),mix(1,.85,k),mix(15.1,13.7,k),0,2.05,7.5,50];
 return{cast,g,
   nod(o,ph,amp=1){const u=o.userData?o.userData:o,n=Math.pow(.5+.5*Math.cos(ph*Math.PI*2),1.6);u.hat.rotation.x=(n*.34-.1)*amp;u.body.rotation.x=(n*.1-.03)*amp;u.body.scale.y=1-n*.035*amp},
   run(t,calm,sx,sy,intro){g.visible=true;const p=Beat.pos(t),ph=p*2;for(const c of cr){this.nod(c.u,ph-(c.amp<.7?.03:0),c.amp*(calm?.35:1));c.u.body.rotation.z=calm?0:Math.sin(ph*Math.PI+c.off*.4)*.045*c.amp}
     const cl=(p*2)%2,bl=Math.max(0,1-Math.abs(cl-1.06)*7);boss.kt.rotation.z=calm?0:Math.sin(ph*Math.PI)*.06;boss.m.rotation.z=calm?0:Math.sin(ph*Math.PI-.5)*.2;boss.bl.scale.setScalar(.01+(calm?0:bl*2.6));boss.bl.material.rotation=p*3;
     (cr.beams||[]).forEach((b,i)=>{const s=i?1:-1;b.rotation.z=calm?s*.35:s*(.32+.3*Math.sin(p*Math.PI*.5+i));b.rotation.x=.28;b.children[0].material.opacity=.2+(calm?.08:.3*Math.pow(1-(ph%1),2))});
-    const w=innerWidth,h=innerHeight,b=Math.max(0,p-(Beat.on?Beat.INTRO:0)),i=intro||(Beat.on&&p<Beat.INTRO)?-1:Math.floor(b/4)%4,k=(b%4)/4;
-    const s=calm?SH[0](.5):i<0?[0,mix(1.4,1,Math.min(1,p/4)),mix(15.2,14.6,e01(Math.min(1,p/4))),0,2.2,7.5,53]:SH[i](k);
-    from.set(s[0],s[1]+(calm||i<0?0:.03*Math.pow(1-(ph%1),3)),s[2]);look.set(s[3],s[4],s[5]);cam.position.copy(from);cam.fov=w<h?Math.min(74,s[6]*1.45):s[6];cam.setViewOffset(w,h,-sx,-sy,w,h);cam.updateProjectionMatrix();cam.lookAt(look)},
+    const w=innerWidth,h=innerHeight,ruhig=calm||intro;
+    const s=calm?weit(.5):intro?[0,mix(1.4,1,Math.min(1,p/4)),mix(15.2,14.6,e01(Math.min(1,p/4))),0,2.2,7.5,53]:p<Beat.INTRO?schnitt(VOR,p):schnitt(CLIP,p-Beat.INTRO);
+    from.set(s[0],s[1]+(ruhig?0:.03*Math.pow(1-(ph%1),3)),s[2]);look.set(s[3],s[4],s[5]);cam.position.copy(from);cam.fov=w<h?Math.min(74,s[6]*1.45):s[6];cam.setViewOffset(w,h,-sx,-sy,w,h);cam.updateProjectionMatrix();cam.lookAt(look)},
   hide(){g.visible=false;if(cam.view&&cam.view.enabled){cam.clearViewOffset();cam.updateProjectionMatrix()}}}};

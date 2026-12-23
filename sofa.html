@@ -33,7 +33,7 @@ h1{margin:0;font:400 2.1em/1 var(--head)}p{margin:0}button,input{font:inherit;co
 <div id="mid"><h1>Splitscreen</h1>
   <button class="b red" id="go">Los, Controller suchen</button>
   <div id="wahl" hidden style="display:grid;gap:.6em"><div class="seg" role="group" aria-label="Karte"><button id="k0">Dorfplatz</button><button id="k1">Geschenkfabrik</button></div><div class="seg" role="group" aria-label="Modus"><button id="m0">Jeder gegen jeden</button><button id="m1">Rot gegen Blau</button></div></div>
-  <p id="msg">Verbinde die Joy-Cons zuerst per Bluetooth mit dem Computer.</p><p id="pads"></p><a class="tip" href="./" style="color:inherit">Zurück zum Menü</a></div>
+  <p id="msg">Verbinde zuerst alle Controller mit dem Computer, per Bluetooth oder Kabel.</p><p id="pads"></p><p class="tip" id="frei" hidden>Platz wieder freigeben: Plus, Options oder Menü</p><a class="tip" href="./" style="color:inherit">Zurück zum Menü</a></div>
 <div id="over" hidden><h1 id="overT"></h1><p id="overP"></p></div>
 <div id="end" hidden></div>
 <script>
@@ -43,37 +43,58 @@ const $=i=>document.getElementById(i),grid=$('grid'),esc=s=>String(s).replace(/[
 const rooms={};const pair=()=>{const mk=()=>({open:true,h:{},on(e,f){this.h[e]=f},send(m){if(!this.open)return;const t=JSON.stringify(m),o=this.o;setTimeout(()=>o.open&&o.h.data&&o.h.data(JSON.parse(t)),0)},close(){this.open=false}}),a=mk(),b=mk();a.o=b;b.o=a;return[a,b]};let lnk=0;
 const netz={host(code,cb,open){rooms[code]=cb;setTimeout(open,0);return{stop(){delete rooms[code]}}},join(code,cb){const f=rooms[code];if(f){const[a,b]=pair();f('l'+(++lnk),a);setTimeout(()=>cb(b),0)}return{stop(){}}},ping(){}};
 /* ---------- Controller ----------
-   Chrome legt ein linkes und ein rechtes Joy-Con zu einem Controller zusammen (22 Knöpfe, Produkt 200e). Hier trennen wir sie wieder, wenn jemand nur eine Hälfte hält.
-   Ein Sitz gehört zu einer Quelle: {i: Nummer des Controllers, h: '' ganz, 'L' oder 'R' halb, 'K' Tastatur} */
+   Jeder nimmt, was er hat: ein Paar Joy-Cons, PlayStation, Switch Pro, Xbox, ein einzelnes Joy-Con quer oder die Tastatur, alles gemischt.
+   Chrome legt irgendein linkes und irgendein rechtes Joy-Con zu einem Controller zusammen (22 Knöpfe, Produkt 200e). Bei mehreren Paaren können das Hälften von zwei Leuten sein.
+   Darum zerlegt half() alles in einzelne Hälften, und ein Paar bilden die zwei Hälften, auf denen jemand gleichzeitig L und R drückt.
+   Ein Sitz gehört zu einer Quelle q: {t:'duo', l, r} zwei Hälften, {t:'halb', i, h} eine Hälfte quer, {t:'ganz' oder 'mini', i} Controller, {t:'K'} Tastatur. i ist die Nummer des Gamepads */
 const key={};addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Enter')e.target.blur();return}if(!e.repeat)key[e.code]=true;if(/Arrow|Space/.test(e.code))e.preventDefault()});addEventListener('keyup',e=>key[e.code]=false);addEventListener('blur',()=>{for(const k in key)key[k]=false});
 const pads=()=>[...(navigator.getGamepads?navigator.getGamepads():[])].filter(p=>p&&p.connected&&p.buttons.length>=8);
-const kind=p=>/200e|L\+R/i.test(p.id)&&p.buttons.length>=20?'paar':/2006|2007|Joy-?Con \(?[LR]\)?/i.test(p.id)||p.axes.length<4?'halb':'ganz';
-const label=p=>({paar:'Joy-Con links und rechts',halb:/2006|\(?L\)?/.test(p.id)?'Joy-Con links':'Joy-Con rechts',ganz:'Controller'})[kind(p)];
+const kind=p=>/200e|L\+R/i.test(p.id)&&p.buttons.length>=20?'paar':/2006|Joy-?Con \(?L\)?/i.test(p.id)?'L':/2007|Joy-?Con \(?R\)?/i.test(p.id)?'R':p.axes.length<4?'mini':'ganz';
+const brand=p=>/054c|dual(shock|sense)|playstation/i.test(p.id)?'ps':/057e|nintendo|pro controller|joy-?con/i.test(p.id)?'sw':'xb';
+const label=p=>({paar:'Joy-Con links und rechts',L:'Joy-Con links',R:'Joy-Con rechts',mini:'Kleiner Controller'})[kind(p)]||{ps:'PlayStation',sw:'Switch Controller',xb:/xbox|xinput|045e/i.test(p.id)?'Xbox':'Controller'}[brand(p)];
 const dz=v=>{const a=Math.abs(v||0);return a<.16?0:Math.sign(v)*Math.min(1,(a-.16)/.78)},B=(p,i)=>!!(p.buttons[i]&&(p.buttons[i].pressed||p.buttons[i].value>.4));
 // Ein Joy-Con quer: unten springen, rechts oder SR schiessen, links nachladen, oben Waffe wechseln, SL halten zum Seitwärtslaufen
 const one=(x,y,d,r,l,u,sl,sr,st)=>({two:false,x:dz(x),y:dz(y),rx:0,ry:0,b:{jump:d,fire:r||sr,load:l,swap:u,seit:sl,ok:d||r,start:st,karte:u,modus:l},join:sl&&sr});
-function readSrc(q){if(!q)return null;if(q.h==='K'){const k=c=>key[c]?1:0;return{two:true,x:k('KeyD')-k('KeyA'),y:k('KeyS')-k('KeyW'),rx:k('ArrowRight')-k('ArrowLeft'),ry:k('ArrowDown')-k('ArrowUp'),b:{jump:!!key.Space,fire:!!(key.Enter||key.ControlRight),load:!!key.KeyR,swap:!!key.KeyQ,ok:!!(key.Enter||key.Space),start:!!(key.Escape||key.KeyP),karte:!!key.KeyQ,modus:!!key.KeyR}}}
-  const p=pads().find(p=>p.index===q.i);if(!p)return null;const t=kind(p);if((q.h&&t!=='paar')||(!q.h&&q.t!==t))return null;const a=p.axes;
-  if(q.h==='L')return one(a[1],-a[0],B(p,14),B(p,13),B(p,12),B(p,15),B(p,18),B(p,19),B(p,8));
-  if(q.h==='R')return one(-a[3],a[2],B(p,1),B(p,3),B(p,0),B(p,2),B(p,20),B(p,21),B(p,9));
-  if(t==='halb')return one(a[0],a[1],B(p,0),B(p,1),B(p,2),B(p,3),B(p,4),B(p,5),B(p,9)||B(p,16));
-  return{two:true,x:dz(a[0]),y:dz(a[1]),rx:dz(a[2]),ry:dz(a[3]),b:{jump:B(p,0)||B(p,1),fire:B(p,7)||B(p,5),load:B(p,2),swap:B(p,3)||B(p,4),ok:B(p,0)||B(p,1),start:B(p,9)||B(p,8),karte:B(p,3),modus:B(p,2)},join:B(p,4)&&B(p,5)}}
-// Alle Quellen, die gerade "mitmachen" drücken: SL und SR am einzelnen Joy-Con, L und R am ganzen Controller, Enter an der Tastatur
-function joiners(){const o=[];for(const p of pads()){const t=kind(p);if(t==='paar'){if(B(p,18)&&B(p,19))o.push({i:p.index,h:'L',t});if(B(p,20)&&B(p,21))o.push({i:p.index,h:'R',t});if(B(p,4)&&B(p,5))o.push({i:p.index,h:'',t})}else if(B(p,4)&&B(p,5))o.push({i:p.index,h:'',t})}if(key.Enter)o.push({i:-1,h:'K',t:'K'});return o}
-const same=(a,b)=>a&&b&&a.i===b.i&&(a.h===b.h||(a.h!=='K'&&b.h!=='K'&&(!a.h||!b.h)));
+// Eine Joy-Con Hälfte, Stick und Knöpfe wie aufrecht gehalten. Einzeln verbunden meldet Chrome sie schon quer, das drehen wir zurück
+const pad=i=>pads().find(p=>p.index===i);
+function half(i,h){const p=pad(i);if(!p)return null;const t=kind(p),a=p.axes,b=(...n)=>n.map(k=>B(p,k));let x,y,k;
+  if(t==='paar'){x=a[h==='L'?0:2];y=a[h==='L'?1:3];k=h==='L'?b(12,15,13,14,4,6,18,19,8):b(3,1,0,2,5,7,20,21,9)}
+  else if(t===h){x=h==='L'?-a[1]:a[1];y=h==='L'?a[0]:-a[0];k=h==='L'?b(2,3,1,0,8,6,4,5,9):b(1,0,2,3,8,7,4,5,9)}else return null;
+  const[up,right,down,left,sh,tr,sl,sr,st]=k;return{x,y,up,right,down,left,sh,tr,sl,sr,st}}
+const two=(x,y,rx,ry,jump,fire,load,swap,start)=>({two:true,x:dz(x),y:dz(y),rx:dz(rx),ry:dz(ry),b:{jump,fire,load,swap,ok:jump,start,karte:swap,modus:load}});
+function readSrc(q){if(!q)return null;
+  if(q.t==='K'){const k=c=>key[c]?1:0;return{two:true,x:k('KeyD')-k('KeyA'),y:k('KeyS')-k('KeyW'),rx:k('ArrowRight')-k('ArrowLeft'),ry:k('ArrowDown')-k('ArrowUp'),b:{jump:!!key.Space,fire:!!(key.Enter||key.ControlRight),load:!!key.KeyR,swap:!!key.KeyQ,ok:!!(key.Enter||key.Space),start:!!(key.Escape||key.KeyP),karte:!!key.KeyQ,modus:!!key.KeyR}}}
+  if(q.t==='duo'){const l=half(q.l,'L'),r=half(q.r,'R');return l&&r&&two(l.x,l.y,r.x,r.y,r.down||r.right,r.tr||r.sh,r.left,r.up||l.sh,l.st||r.st)}
+  if(q.t==='halb'){const j=half(q.i,q.h);return j&&(q.h==='L'?one(j.y,-j.x,j.left,j.down,j.up,j.right,j.sl,j.sr,j.st):one(-j.y,j.x,j.right,j.up,j.down,j.left,j.sl,j.sr,j.st))}
+  const p=pad(q.i);if(!p||kind(p)!==q.t)return null;const a=p.axes;
+  if(q.t==='mini')return one(a[0],a[1],B(p,0),B(p,1),B(p,2),B(p,3),B(p,4),B(p,5),B(p,9)||B(p,16));
+  return two(a[0],a[1],a[2],a[3],B(p,0)||B(p,1),B(p,7)||B(p,5),B(p,2),B(p,3)||B(p,4),B(p,9)||B(p,8))}
+// Was eine Quelle belegt, damit nie zwei Sitze am gleichen Controller hängen
+const parts=q=>q.t==='duo'?[q.l+'L',q.r+'R']:q.t==='halb'?[q.i+q.h]:[q.t==='K'?'K':q.i+''],taken=q=>{const n=parts(q);return seats.some(s=>s.q&&parts(s.q).some(k=>n.includes(k)))};
+// Alle freien Quellen, die gerade "mitmachen" drücken: L und R zusammen (Paar oder ganzer Controller), SL und SR am einzelnen Joy-Con, Enter an der Tastatur
+let duoK='',duoT=0;
+function joiners(){const o=[],l=[],r=[];for(const p of pads()){const t=kind(p),i=p.index;if(t==='ganz'||t==='mini'){if(B(p,4)&&B(p,5))o.push({t,i,m:brand(p)});continue}
+    for(const h of t==='paar'?['L','R']:[t]){const j=half(i,h);if(taken({t:'halb',i,h}))continue;if(j.sl&&j.sr)o.push({t:'halb',i,h});else if(j.sh)(h==='L'?l:r).push(i)}}
+  // Drücken zwei Leute gleichzeitig, warten wir, bis klar ist, welche Hälften zusammengehören
+  const k=l.length===1&&r.length===1?l[0]+'/'+r[0]:'';if(k!==duoK){duoK=k;duoT=performance.now()}else if(k&&performance.now()-duoT>250)o.push({t:'duo',l:l[0],r:r[0],m:'sw'});
+  if(key.Enter)o.push({t:'K'});return o.filter(q=>!taken(q))}
 /* ---------- Sitze ---------- */
 const seats=[0,1,2,3].map(i=>{const e=document.createElement('div');e.className='seat s'+i;e.style.setProperty('--c',`var(--c${i})`);grid.append(e);let n='Spieler '+(i+1);try{n=localStorage.getItem('wichtelalarm-sofa-name'+i)||n}catch(x){}return{i,e,q:null,f:null,ok:false,name:n,was:{}}});
 let phase='start',o={map:1,mode:0},T=0,TV=null;try{o=Object.assign(o,JSON.parse(localStorage.getItem('wichtelalarm-sofa')||'{}'))}catch(e){}
 const G=s=>{try{return s&&s.f&&s.f.contentWindow.G&&s.f.contentWindow.G.sofa}catch(e){return null}},on=()=>seats.filter(s=>s.f&&!s.tv);
 window.Sofa={ac:null,halt:false,netz,read(i){const s=seats[i];if(!s||s.tv)return null;const r=readSrc(s.q);if(r)r.t=1;return r},fest:i=>phase!=='wahl'||seats[i].ok};
 function frame(s){s.f=document.createElement('iframe');s.f.src='index.html?sofa='+s.i;s.f.allow='autoplay';s.f.title=s.name;s.e.append(s.f)}
-function draw(s){for(const c of[...s.e.children])if(c.tagName!=='IFRAME')c.remove();const d=document.createElement('div');if(!s.f){d.className='leer';d.innerHTML=phase==='start'?'':'<p>Mitmachen</p><p><span class="k">SL</span> und <span class="k">SR</span> am Joy-Con</p><p class="tip">Ganzer Controller: L und R<br>Tastatur: Enter</p>';s.e.append(d);return}
+// Alle Rahmen spielen über den gleichen Tonausgang dieser Seite. Ein Rahmen muss darum still sein, bevor er verschwindet, sonst läuft sein Lied weiter
+function weg(s){try{s.f.contentWindow.G.sofa.still()}catch(e){}s.f.remove();s.f=null}
+function draw(s){for(const c of[...s.e.children])if(c.tagName!=='IFRAME')c.remove();const d=document.createElement('div');if(!s.f){d.className='leer';d.innerHTML=phase==='start'?'':'<p>Mitmachen</p><p><span class="k">L</span> und <span class="k">R</span> zusammen drücken</p><p class="tip">Zwei Joy-Cons, PlayStation, Switch, Xbox<br>Nur ein Joy-Con: SL und SR. Tastatur: Enter</p>';s.e.append(d);return}
   const n=document.createElement('input');n.className='name';n.value=s.name;n.maxLength=12;n.setAttribute('aria-label','Name');n.onchange=()=>{s.name=n.value.trim()||'Spieler '+(s.i+1);n.value=s.name;try{localStorage.setItem('wichtelalarm-sofa-name'+s.i,s.name)}catch(e){}};s.e.append(n);d.className='info';d.innerHTML='<b></b><span></span>';s.e.append(d);info(s)}
-function info(s){const d=s.e.querySelector('.info');if(!d)return;const g=G(s),a=g?g.name():['Lädt',''],H=s.q&&(s.q.h==='K'?'K':s.q.t==='ganz'||(s.q.t==='paar'&&!s.q.h)?'2':'1'),t=s.q?(s.ok?{1:'Bereit! SR schiessen, unten springen, oben Waffe, links laden, SL halten für seitwärts',2:'Bereit! ZR schiessen, B springen, X Waffe, Y laden',K:'Bereit! WASD laufen, Pfeile zielen, Enter schiessen, Leertaste springen, Q Waffe, R laden'}[H]:'Stick: Figur und Waffe. '+(H==='K'?'Enter':H==='2'?'A oder B':'Unterer Knopf')+': bereit'):'Controller weg. Drück nochmals SL und SR';if(d.t!==a+t){d.t=a+t;d.firstChild.textContent=a[0]+(a[1]?', '+a[1]:'');d.lastChild.textContent=t;d.lastChild.className=s.ok?'ok':''}}
+const KN={sw:['A oder B','Links laufen, rechts zielen, ZR schiessen, B springen, X Waffe, Y laden'],ps:['Kreuz','Links laufen, rechts zielen, R2 schiessen, Kreuz springen, Dreieck Waffe, Quadrat laden'],xb:['A','Links laufen, rechts zielen, RT schiessen, A springen, Y Waffe, X laden'],
+  eins:['Unterer Knopf','SR schiessen, unten springen, oben Waffe, links laden, SL halten für seitwärts'],K:['Enter','WASD laufen, Pfeile zielen, Enter schiessen, Leertaste springen, Q Waffe, R laden']};
+function info(s){const d=s.e.querySelector('.info');if(!d)return;const g=G(s),a=g?g.name():['Lädt',''],q=s.q,m=q&&KN[q.t==='halb'||q.t==='mini'?'eins':q.t==='K'?'K':q.m],t=q?(s.ok?'Bereit! '+m[1]:(q.t==='duo'?'Linker Stick':q.t==='K'?'WASD':'Stick')+': Figur und Waffe. '+m[0]+': bereit'):'Controller weg. Drück nochmals L und R';if(d.t!==a+t){d.t=a+t;d.firstChild.textContent=a[0]+(a[1]?', '+a[1]:'');d.lastChild.textContent=t;d.lastChild.className=s.ok?'ok':''}}
 function choice(){for(const i of[0,1]){$('k'+i).setAttribute('aria-pressed',o.map===i);$('m'+i).setAttribute('aria-pressed',o.mode===i)}try{localStorage.setItem('wichtelalarm-sofa',JSON.stringify(o))}catch(e){}}
 for(const i of[0,1]){$('k'+i).onclick=()=>{o.map=i;choice()};$('m'+i).onclick=()=>{o.mode=i;choice()}}choice();
 function over(t,p){$('over').hidden=!t;$('overT').textContent=t||'';$('overP').textContent=p||''}
-$('go').onclick=()=>{try{Sofa.ac=Sofa.ac||new(window.AudioContext||webkitAudioContext)();Sofa.ac.resume()}catch(e){}try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}key.Enter=key.Space=false;$('go').blur();$('go').hidden=true;$('wahl').hidden=false;phase='wahl';seats.forEach(draw);wach()};
+$('go').onclick=()=>{try{Sofa.ac=Sofa.ac||new(window.AudioContext||webkitAudioContext)();Sofa.ac.resume()}catch(e){}try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}key.Enter=key.Space=false;$('go').blur();$('go').hidden=true;$('wahl').hidden=$('frei').hidden=false;phase='wahl';seats.forEach(draw);wach()};
 let wl;async function wach(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}document.addEventListener('visibilitychange',()=>{if(!document.hidden&&phase!=='start')wach()});
 const wait=(f,ms=20000)=>new Promise((ok,no)=>{const t=performance.now(),h=setInterval(()=>{let v;try{v=f()}catch(e){}if(v){clearInterval(h);ok(v)}else if(performance.now()-t>ms){clearInterval(h);no()}},60)});
 /* Start: Der erste Sitz ist der Host, die anderen kommen der Reihe nach dazu. Zu dritt zeigt das freie Viertel Fondue TV */
@@ -81,20 +102,20 @@ async function start(){phase='lade';over('Es geht los','');$('mid').hidden=true;
   if(l.length===3){TV=seats.find(s=>!s.f);TV.tv=true;TV.name='Fernseher';frame(TV);await wait(()=>G(TV))}
   const h=G(l[0]);h.host(l[0].name,o);const code=await wait(()=>h.code());let n=1;for(const s of l.slice(1).concat(TV||[])){G(s).join(code,s.name,!!s.tv);n++;await wait(()=>h.count()>=n)}
   grid.className='play'+(l.length===2?' two':'');for(const s of seats)s.e.hidden=!s.f;h.start();await wait(()=>l.every(s=>G(s).state()==='play'),40000);phase='spiel';over()}catch(e){phase='spiel';over('Start fehlgeschlagen','Lade die Seite neu.')}}
-function back(){phase='wahl';over();$('end').hidden=true;$('mid').hidden=false;Sofa.halt=false;grid.className='';for(const s of seats){s.e.hidden=false;s.ok=false;if(s.tv){s.tv=false;s.name='Spieler '+(s.i+1);s.f.remove();s.f=null}else if(s.f){s.f.remove();s.f=null;if(s.q)frame(s)}draw(s)}T=0}
+function back(){phase='wahl';over();$('end').hidden=true;$('mid').hidden=false;Sofa.halt=false;grid.className='';for(const s of seats){s.e.hidden=false;s.ok=false;if(s.tv){s.tv=false;s.name='Spieler '+(s.i+1);weg(s)}else if(s.f){weg(s);if(s.q)frame(s)}draw(s)}T=0}
 /* ---------- Takt: Controller lesen, Sitze verteilen ---------- */
 let last='';function tick(){requestAnimationFrame(tick);const ps=pads(),tx=ps.length?'Verbunden: '+ps.map(label).join(', '):'Noch kein Controller. Drück irgendeinen Knopf daran.';if(phase==='wahl'&&tx!==last){last=tx;$('pads').textContent=tx}if(phase!=='wahl')last='';
   if(phase==='start')return;
   const ed={};for(const s of seats){const r=s.f&&!s.tv?readSrc(s.q):null;if(s.f&&!s.tv&&s.q&&!r){s.q=null;if(phase==='wahl')s.ok=false}const b=r?r.b:{};ed[s.i]={};for(const k in b)ed[s.i][k]=b[k]&&!s.was[k];s.was={...b}}
   // Neue Leute, oder jemand, dessen Controller weg war
-  for(const q of joiners()){if(seats.some(s=>same(s.q,q)))continue;let s=seats.find(s=>s.f&&!s.tv&&!s.q);if(!s&&phase==='wahl')s=seats.find(s=>!s.f);if(!s)continue;s.q=q;s.was={ok:true,start:true,karte:true,modus:true,jump:true};if(!s.f){frame(s);draw(s)}else if(phase==='wahl')draw(s)}
-  if(phase==='wahl'){for(const s of on()){const g=G(s);if(g&&s.f.contentWindow.G.open!=='fig')g.fig();if(ed[s.i].ok&&g)s.ok=!s.ok;info(s)}
+  for(const q of joiners()){if(taken(q))continue;let s=seats.find(s=>s.f&&!s.tv&&!s.q);if(!s&&phase==='wahl')s=seats.find(s=>!s.f);if(!s)continue;s.q=q;s.was={ok:true,start:true,karte:true,modus:true,jump:true};if(!s.f){frame(s);draw(s)}else if(phase==='wahl')draw(s)}
+  if(phase==='wahl'){for(const s of on()){if(ed[s.i].start){weg(s);s.q=null;s.ok=false;draw(s);continue}const g=G(s);if(g&&s.f.contentWindow.G.open!=='fig')g.fig();if(ed[s.i].ok&&g)s.ok=!s.ok;info(s)}
     const c=on()[0];if(c){if(ed[c.i].karte){o.map=1-o.map;choice()}if(ed[c.i].modus){o.mode=1-o.mode;choice()}}
     const l=on(),all=l.length>1&&l.every(s=>s.ok);if(all){if(!T)T=performance.now();const w=3-(performance.now()-T)/1000;$('msg').textContent='Start in '+Math.max(1,Math.ceil(w));if(w<=0){T=0;start()}}else{T=0;$('msg').textContent=l.length<2?'Es braucht mindestens zwei Leute.':'Es geht los, sobald alle bereit sind.'}}
   else if(phase==='spiel'){const l=on(),h=G(l[0]),st=h&&h.state(),lost=l.filter(s=>!s.q);
-    if(st==='end'){Sofa.halt=false;$('end').hidden=false;if(!$('end').firstChild)$('end').innerHTML='<span class="k">Unterer Knopf</span> nochmal &nbsp; <span class="k">Plus</span> oder <span class="k">Minus</span> neue Auswahl';if(l.some(s=>ed[s.i].start)){back();return}if(!T)T=performance.now();if(performance.now()-T>1500&&l.some(s=>ed[s.i].ok)){T=0;h.start()}}
+    if(st==='end'){Sofa.halt=false;$('end').hidden=false;if(!$('end').firstChild)$('end').innerHTML='<span class="k">Unterer Knopf</span> nochmal &nbsp; <span class="k">Plus</span> oder <span class="k">Options</span> neue Auswahl';if(l.some(s=>ed[s.i].start)){back();return}if(!T)T=performance.now();if(performance.now()-T>1500&&l.some(s=>ed[s.i].ok)){T=0;h.start()}}
     else{$('end').hidden=true;T=0;if(l.some(s=>ed[s.i].start))Sofa.halt=!Sofa.halt;else if(Sofa.halt&&l.some(s=>ed[s.i].modus)){back();return}
-      if(lost.length)over('Controller weg',lost.map(s=>s.name).join(' und ')+': Drück SL und SR zusammen');else if(Sofa.halt)over('Pause','Plus oder Minus: weiter. Linker Knopf: beenden');else over()}}}
+      if(lost.length)over('Controller weg',lost.map(s=>s.name).join(' und ')+': Drück L und R zusammen (einzelnes Joy-Con: SL und SR)');else if(Sofa.halt)over('Pause','Plus, Options oder Menü: weiter. Linker Knopf: beenden');else over()}}}
 seats.forEach(draw);requestAnimationFrame(tick);Sofa.seats=seats;Sofa.phase=()=>phase;Sofa.opt=()=>o;
 }
 </script>
