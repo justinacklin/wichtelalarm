@@ -9,7 +9,8 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 
 ## Dateien
 - `index.html`: das ganze Spiel. Wichtige Stellen über Kommentare suchen: `CFG` (alle Spielwerte), `Karten` (`MAPS`, `setMap`), `Wegfindung` (A* auf Gitter, Sprung über niedrige Mauern), `Slots, Landung, Zuckerstange`, `Mehrspieler`, `Regie` (Kamera für Fondue TV), `Meine Figur`.
-- `fabrik.js`: Karte Geschenkfabrik nach Homies Grundriss, Masse in Bildpunkten des Plans (`X()`, `Z()`). Räume stehen in `ROOMS`, daraus entstehen Wände, Türstürze, Decken, Boden und Kollision von selbst. Büro oben ist Rot, Laderampe unten ist Blau. Treppenstufen höchstens 20 cm, dann läuft man einfach hoch.
+- `fabrik.js`: Karte Geschenkfabrik nach Homies Grundriss, Masse in Bildpunkten des Plans (`X()`, `Z()`). Räume stehen in `ROOMS`, daraus entstehen Wände, Türstürze, Decken, Boden und Kollision von selbst. Büro oben ist Rot, Laderampe unten ist Blau. Treppenstufen höchstens 20 cm, dann läuft man einfach hoch. `GR` und `GH` vergrössern am Schluss alles in der Fläche und in der Höhe. Grenzen je Karte: `lim`, `edge`, `rs` (Radar).
+- `sofa.html`: Splitscreen für 2 bis 4 Leute an einem Bildschirm. Lädt `index.html?sofa=0` bis `3` in Rahmen, liest die Controller (Gamepad API) und gibt jedem Rahmen nur seinen eigenen (`Sofa.read`). Die Rahmen reden über `Sofa.netz` statt übers Internet. Chrome fasst ein linkes und ein rechtes Joy-Con zu einem Controller zusammen (Produkt 200e, 22 Knöpfe), `readSrc` trennt sie wieder. Im Spiel steht der Teil unter `Splitscreen: ein Rahmen, ein Controller` (`padTick`, Zielhilfe `assist`).
 - `netz.js`: Ersatzweg über öffentliche MQTT Dienste, wenn WebRTC nicht klappt. Daten sind verschlüsselt.
 - `symbole.js`: alle Symbole der Oberfläche als SVG (`Symbol64('gun0')`), gezeichnet mit Gemini.
 - `lieder.js`: vier Remixe von Jingle Bells fürs Menü als Noten, komponiert mit Gemini. `MENU_LIED` wählt das Lied, `?lied=0` bis `?lied=3` zum Probehören.
@@ -41,4 +42,5 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 ## Offen
 - Auf echten Android Handys testen (Samsung Internet: Beitreten klappte vor dem Ersatzweg nicht).
 - iPhone: Leisten durch Wischen ausblenden ist nicht auf echtem Gerät geprüft.
+- Splitscreen mit echten Joy-Cons testen (bisher nur mit simulierten Controllern).
 - Eigener Server zuhause geplant, damit kein öffentlicher Zwischendienst mehr nötig ist.
