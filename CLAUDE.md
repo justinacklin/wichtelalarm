@@ -15,6 +15,7 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - `symbole.js`: alle Symbole der Oberfläche als SVG (`Symbol64('gun0')`), gezeichnet mit Gemini.
 - `lieder.js`: vier Remixe von Jingle Bells fürs Menü als Noten, komponiert mit Gemini. `MENU_LIED` wählt das Lied, `?lied=0` bis `?lied=3` zum Probehören.
 - `buehne.js`: `Beat` berechnet das normale Lied (Spiel) und den Remix (Menü) beim Laden selber und spielt immer nur eines davon. `Buehne` stellt die Figuren mit Sonnenbrillen auf, lässt sie nicken und schneidet die Kamera jeden Takt oder halben Takt (`VOR` für die ersten vier Takte, danach `CLIP`).
+- `stimme.js` und `stimme/`: Ansagen (Stimme C3 Maximum, von Justin ausgewählt). `RANG` ist die Wichtigkeit. Wann welche kommt, steht in `index.html` bei `serie`, `roundOver`, `duelEnd` und `ko` (Solo). Neue Ansagen Justin zuerst vorspielen.
 - `verbindung.html`: Testseite für Verbindungsprobleme.
 - Bei Änderungen an einer `.js` Datei die Nummer `?v=` in `index.html` (und `verbindung.html`) erhöhen, sonst laden Handys die alte Datei.
 
@@ -47,7 +48,7 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Nur Einzelschüsse: ein Druck, ein Schuss (`G.tap`), höchstens `CFG.gun.rate` pro Sekunde, für Maus, Controller und Handy. Kein Dauerfeuer, auch nicht durch Powerups.
 - Alle Powerup-Werte stehen in `CFG.up` (Solo) und `CFG.duel` (Mehrspieler). Die Texte in `UPS` nennen Zahlen und müssen dazu passen.
 - Ducken senkt die Kamera um `CFG.player.duckH`, die Trefferfläche über `tief` und `kopf`. Hinter niedriger Deckung (1.06) muss man geduckt ganz geschützt sein, nach jeder Änderung prüfen.
-- Maus: keine rohen Mausdaten (`unadjustedMovement`) verlangen. Nach dem Einbau meldete Justin, dass die Maus ständig aus dem Spiel fällt (Zusammenhang nicht bewiesen). `maus` wirft einzelne Riesensprünge weg, schnelle echte Drehungen bleiben ganz. Seitentasten und Zurück fangen `riegel` und die Zeilen darüber ab.
+- Maus: keine rohen Mausdaten (`unadjustedMovement`) verlangen. Nach dem Einbau meldete Justin, dass die Maus ständig aus dem Spiel fällt (Zusammenhang nicht bewiesen). `maus` wirft einzelne Riesensprünge weg, schnelle echte Drehungen bleiben ganz. Seitentasten und Zurück fangen `riegel` und die Zeilen darüber ab. Nach Esc verweigert der Browser die Sperre gut eine Sekunde, darum versucht es `fang` weiter.
 
 ## Offen
 - Ducken hat am Handy noch keinen Knopf.
