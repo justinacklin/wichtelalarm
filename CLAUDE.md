@@ -44,6 +44,11 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Nach der Landung kurze Bremse, ausser man springt im Zeitfenster `hopEarly`/`hopLate` wieder ab (Bunnyhop, Sprung wird gepuffert).
 - Air Strafe in `airMove`: starkes Lenken nur mit A plus Maus links oder D plus Maus rechts.
 
+- Nur Einzelschüsse: ein Druck, ein Schuss (`G.tap`), höchstens `CFG.gun.rate` pro Sekunde, für Maus, Controller und Handy. Kein Dauerfeuer, auch nicht durch Powerups.
+- Alle Powerup-Werte stehen in `CFG.up` (Solo) und `CFG.duel` (Mehrspieler). Die Texte in `UPS` nennen Zahlen und müssen dazu passen.
+- Ducken senkt die Kamera um `CFG.player.duckH`, die Trefferfläche über `tief` und `kopf`. Hinter niedriger Deckung (1.06) muss man geduckt ganz geschützt sein, nach jeder Änderung prüfen.
+- Maus: `lock` verlangt rohe Mausdaten (`unadjustedMovement`) mit Rückfall. `maus` wirft einzelne Riesensprünge weg, schnelle echte Drehungen bleiben ganz.
+
 ## Offen
 - Ducken hat am Handy noch keinen Knopf.
 - Auf echten Android Handys testen (Samsung Internet: Beitreten klappte vor dem Ersatzweg nicht).
