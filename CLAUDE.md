@@ -12,7 +12,8 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - `fabrik.js`: Karte Geschenkfabrik, gespiegelt an x = 0. Rot ist links, Blau rechts.
 - `netz.js`: Ersatzweg über öffentliche MQTT Dienste, wenn WebRTC nicht klappt. Daten sind verschlüsselt.
 - `symbole.js`: alle Symbole der Oberfläche als SVG (`Symbol64('gun0')`), gezeichnet mit Gemini.
-- `buehne.js`: Startbildschirm. `Beat` berechnet die Trap-Version von Jingle Bells (140 BPM, c-Moll) beim Laden in etwa einer halben Sekunde, `Buehne` stellt die Figuren mit Sonnenbrillen auf, lässt sie nicken und schneidet die Kamera alle vier Takte.
+- `lieder.js`: vier Remixe von Jingle Bells fürs Menü als Noten, komponiert mit Gemini. `MENU_LIED` wählt das Lied, `?lied=0` bis `?lied=3` zum Probehören.
+- `buehne.js`: `Beat` berechnet das normale Lied (Spiel) und den Remix (Menü) beim Laden selber und spielt immer nur eines davon. `Buehne` stellt die Figuren mit Sonnenbrillen auf, lässt sie nicken und schneidet die Kamera alle vier Takte.
 - `verbindung.html`: Testseite für Verbindungsprobleme.
 - Bei Änderungen an einer `.js` Datei die Nummer `?v=` in `index.html` (und `verbindung.html`) erhöhen, sonst laden Handys die alte Datei.
 

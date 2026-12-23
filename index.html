@@ -243,7 +243,8 @@ html.tall,html.tall body{height:auto;overflow:visible;touch-action:pan-y}html.ta
 <script src="fabrik.js?v=1"></script>
 <script src="netz.js?v=5"></script>
 <script src="symbole.js?v=1"></script>
-<script src="buehne.js?v=1"></script>
+<script src="lieder.js?v=1"></script>
+<script src="buehne.js?v=2"></script>
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.random,rnd=(a,b)=>a+R()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),T=THREE;
@@ -449,9 +450,9 @@ const PN=260,parts=new T.InstancedMesh(low,M(0xffffff,0x333344),PN),pd=Array.fro
 function puff(p,n,sp=4,s=.09){for(let i=0;i<n;i++){const d=pd[pi++%PN];d.l=rnd(.35,.8);d.m=d.l;d.p.copy(p);d.v.set(rnd(-1,1)*sp,rnd(.1,1.1)*sp,rnd(-1,1)*sp);d.s=s*rnd(.5,1.5)}}
 
 /* ---------- Ton ---------- */
-let ac,master,mus,fxg,trg,mute=false,nb;const vol={m:.7,e:1};try{Object.assign(vol,JSON.parse(localStorage.getItem('wichtelalarm-laut')||'{}'))}catch(e){}
-function loud(){if(!ac)return;master.gain.value=mute?0:.5;mus.gain.value=.23*vol.m;trg.gain.value=1.15*vol.m;fxg.gain.value=vol.e}
-function audio(){if(ac){ac.resume&&ac.resume();return}try{ac=new(window.AudioContext||webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);[mus,trg,fxg]=[0,0,0].map(()=>{const g=ac.createGain();g.connect(master);return g});loud();nb=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1}catch(e){ac=null}}
+let ac,master,fxg,trg,mute=false,nb;const vol={m:.7,e:1};try{Object.assign(vol,JSON.parse(localStorage.getItem('wichtelalarm-laut')||'{}'))}catch(e){}
+function loud(){if(!ac)return;master.gain.value=mute?0:.5;trg.gain.value=1.15*vol.m;fxg.gain.value=vol.e}
+function audio(){if(ac){ac.resume&&ac.resume();return}try{ac=new(window.AudioContext||webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);[trg,fxg]=[0,0].map(()=>{const g=ac.createGain();g.connect(master);return g});loud();nb=ac.createBuffer(1,ac.sampleRate*.4,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1}catch(e){ac=null}}
 function tone(f,t,d,v=.2,type='triangle',f2,out){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out||fxg);o.start(t);o.stop(t+d)}
 function noise(d,v,f,q=1){if(!ac)return;const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain(),t=ac.currentTime;s.buffer=nb;b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(b).connect(g).connect(fxg);s.start(t);s.stop(t+d)}
 let hornN=0;const now=()=>ac?ac.currentTime:0;
@@ -460,9 +461,8 @@ const S={
   shot(){bang(skin[1],1)},hit(){noise(.14,.7,1700,.7);tone(760,now(),.06,.12)},head(){tone(1180,now(),.12,.2);tone(1570,now()+.06,.16,.2)},
   ko(){noise(.3,.7,600,.6);[660,880,1100].forEach((f,i)=>tone(f,now()+i*.05,.14,.16))},hurt(){noise(.25,.9,350,.6);tone(200,now(),.22,.3,'sine',90)},foe(w){w?bang(w,.35):noise(.1,.18,600)},dry(){tone(220,now(),.05,.12,'square')},
   load(){noise(.08,.3,2400);tone(520,now()+.02,.06,.12)},pick(){[523,659,784,1047].forEach((f,i)=>tone(f,now()+i*.06,.18,.18))},win(){[784,784,784,1047,1319].forEach((f,i)=>tone(f,now()+i*.13,.4,.2))},lose(){[523,440,349,262].forEach((f,i)=>tone(f,now()+i*.2,.4,.22))}};
-/* Jingle Bells (1857, gemeinfrei) */
-const E=659.3,F=698.5,G5=784,C=523.3,D=587.3,SONG=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G5,1],[C,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G5,2],[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G5,1],[C,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5],[G5,1],[G5,1],[F,1],[D,1],[C,4],[0,8]],BASS=[131,131,131,131,131,131,131,131,175,131,147,196,131,131,131,131,131,131,131,131,175,131,196,131,131,196];
-let si=0,st=0,beat=0;function music(){if(!ac)return;if(G.state==='menu'){Beat.play(ac,trg);st=0;return}Beat.stop();if(mute)return;if(st<ac.currentTime-.5)st=ac.currentTime+.1;const bt=G.state==='play'?.27:.36;while(st<ac.currentTime+.25){const[f,l]=SONG[si%SONG.length];if(f){tone(f,st,.5,.5,'triangle',0,mus);tone(f*2,st,.25,.18,'sine',0,mus)}if(beat%2===0)tone(BASS[(beat/2)%26|0],st,.4,.6,'triangle',0,mus);beat+=l;if(si%SONG.length===SONG.length-1)beat=0;st+=l*bt;si++}}
+// Im Menü der Remix, sonst das normale Lied. Beides steht in buehne.js, es läuft immer nur eines
+function music(){if(ac)Beat.play(G.state==='menu'?'menu':'spiel',ac,trg)}
 
 /* ---------- Zustand ---------- */
 const P={p:V(),vy:0,yaw:0,pitch:0,warm:100,safe:0,bob:0},keys={},held={},bind={},inp={f:0,s:0,fire:false};
@@ -962,7 +962,7 @@ $('toFig').onclick=()=>openFig('menu');$('duelFig').onclick=()=>openFig('duel');
 
 function size(){scale();const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=baseFov=w<h?82:72;cam.updateProjectionMatrix()}
 addEventListener('resize',size);size();setTouch(touch);setDiff(1);Object.assign(G,{step,take,begin,inp,keys,stat,spawn,obs,shop});
-ren.shadowMap.needsUpdate=true;requestAnimationFrame(frame);Beat.render();show('intro');audio();setTimeout(()=>{if(ac&&ac.state==='running'&&G.open==='intro')show('menu')},400);
+ren.shadowMap.needsUpdate=true;requestAnimationFrame(frame);Beat.render('menu').then(()=>Beat.render('spiel'));show('intro');audio();setTimeout(()=>{if(ac&&ac.state==='running'&&G.open==='intro')show('menu')},400);
 if(/^#[A-Za-z0-9]{5}$/.test(location.hash)){$('online').click();$('code').value=location.hash.slice(1).toUpperCase();$('duel').classList.add('inv');$('join2').hidden=false;net('')}
 if(window!==top){const a=document.createElement('a');a.className='b';a.style.cssText='display:grid;align-items:center;text-decoration:none';a.href='https://justinacklin.github.io/wichtelalarm/';a.target='_blank';a.textContent='Mehrspieler';$('online').replaceWith(a)}
 G.R4=R4;G.finish=finish;G.hud=hud;G.lobby=lobby;G.setMap=setMap;G.show=show;G.bind=bind;G.held=held;G.swap=swap;G.navs=navs;G.solo=solo;G.opt=()=>opt;G.tm=()=>tm;G.targets=targets;G.startMatch=startMatch;G.cu=cu;G.send=send;G.pan=pan;G.cam=cam;G.sv=sv;G.openFig=openFig;G.wear=wear;G.conns=()=>conns;G.link2=()=>link;
