@@ -47,7 +47,7 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Nur Einzelschüsse: ein Druck, ein Schuss (`G.tap`), höchstens `CFG.gun.rate` pro Sekunde, für Maus, Controller und Handy. Kein Dauerfeuer, auch nicht durch Powerups.
 - Alle Powerup-Werte stehen in `CFG.up` (Solo) und `CFG.duel` (Mehrspieler). Die Texte in `UPS` nennen Zahlen und müssen dazu passen.
 - Ducken senkt die Kamera um `CFG.player.duckH`, die Trefferfläche über `tief` und `kopf`. Hinter niedriger Deckung (1.06) muss man geduckt ganz geschützt sein, nach jeder Änderung prüfen.
-- Maus: `lock` verlangt rohe Mausdaten (`unadjustedMovement`) mit Rückfall. `maus` wirft einzelne Riesensprünge weg, schnelle echte Drehungen bleiben ganz.
+- Maus: keine rohen Mausdaten (`unadjustedMovement`) verlangen. Nach dem Einbau meldete Justin, dass die Maus ständig aus dem Spiel fällt (Zusammenhang nicht bewiesen). `maus` wirft einzelne Riesensprünge weg, schnelle echte Drehungen bleiben ganz. Seitentasten und Zurück fangen `riegel` und die Zeilen darüber ab.
 
 ## Offen
 - Ducken hat am Handy noch keinen Knopf.

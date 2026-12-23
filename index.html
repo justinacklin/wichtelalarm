@@ -743,8 +743,7 @@ function show(id){G.open=id;for(const s of SCR)$(s).hidden=s!==id;document.body.
 function scale(){const h=Math.min(innerHeight,innerWidth*.7);root.style.setProperty('--z',(touch&&!G.spec?1:clamp(h/(G.spec?600:760),1,2.4)).toFixed(2))}
 let hadLock=false,free=false;const cv=$('view');
 function release(){inp.fire=false;inp.f=inp.s=0;for(const o of[keys,held])for(const k in o)o[k]=false;if(document.pointerLockElement)document.exitPointerLock()}
-function lock(){if(touch||BUS||(duel()&&G.spec)||document.pointerLockElement)return;const zu=()=>{if(!hadLock)free=true};ruhe();try{const r=cv.requestPointerLock({unadjustedMovement:true}); // rohe Mausdaten ohne Beschleunigung von Windows, sonst normal
-  if(r&&r.catch)r.catch(e=>{if(e.name==='InUseAttributeError')return;if(e.name!=='NotSupportedError')return zu();const q=cv.requestPointerLock();if(q&&q.catch)q.catch(zu)})}catch(e){free=true}}
+function lock(){if(touch||BUS||(duel()&&G.spec)||document.pointerLockElement)return;ruhe();riegel();try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(e=>{if(!hadLock&&e.name!=='InUseAttributeError')free=true})}catch(e){free=true}}
 document.addEventListener('pointerlockerror',()=>{if(!hadLock)free=true});
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){hadLock=true;free=false}else if(G.state==='play')pause()});
 function begin(){G.mode='solo';G.spec=false;G.fell=false;mark();$('again').hidden=false;full();$('pauseP').hidden=true;$('shopP').textContent='';audio();reset();show('');hudAmmo();lock();cv.focus&&cv.focus()}
@@ -794,6 +793,12 @@ function turn(dx,dy,k){P.yaw-=dx*k;P.pitch=clamp(P.pitch-dy*k,-1.2,1.2)}
 cv.addEventListener('mousedown',e=>{if(touch||G.state!=='play')return;e.preventDefault();if(!document.pointerLockElement)lock();press('Mouse'+e.button)});
 let whT=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=performance.now();if(G.state==='play'&&n-whT>220&&Math.abs(e.deltaY)>3){whT=n;swap(G.slot?0:1)}},{passive:false});
 addEventListener('mouseup',e=>{if(!touch)unpress('Mouse'+e.button)});addEventListener('contextmenu',e=>e.preventDefault());
+// Seitentasten der Maus: Der Browser geht sonst beim Loslassen eine Seite zurück oder vor, und der Zeiger wird frei.
+// Kommt das Zurück trotzdem (Maussoftware, Alt und Pfeil), fängt es im Spiel ein eigener Eintrag im Verlauf ab.
+for(const k of['mousedown','mouseup','auxclick'])addEventListener(k,e=>{if(e.button>2||(e.button&&G.state==='play'&&!G.open))e.preventDefault()},true);
+for(const k of['keydown','keyup'])addEventListener(k,e=>{if(G.state==='play'&&(/^Browser/.test(e.code)||(e.altKey&&/^(Alt|Arrow(Left|Right)$)/.test(e.code))))e.preventDefault()},true);
+const riegel=()=>{if(!BUS&&!(history.state&&history.state.spiel))history.pushState({spiel:1},'')};
+addEventListener('popstate',()=>{if(BUS||(history.state&&history.state.spiel))return;if(G.state==='play'||duel())riegel();else history.back()});
 // Chrome meldet bei gesperrtem Zeiger ab und zu einen einzelnen riesigen Sprung. Ein plötzlich grosser Wert wartet darum
 // auf den nächsten: Geht es in die gleiche Richtung weiter, war es eine schnelle Drehung und beide zählen, sonst fällt er weg.
 const MS={v:0,t:0,w:null};
