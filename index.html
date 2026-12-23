@@ -156,6 +156,7 @@ html.tall,html.tall body{height:auto;overflow:visible;touch-action:pan-y}html.ta
 .watching #br,.tch #slots{display:none}
 #cross{--b:0px;position:absolute;left:50%;top:50%;width:calc(30px + var(--b));height:calc(30px + var(--b));margin:calc(-15px - var(--b)/2);border:3px solid var(--cream);border-radius:50%;box-shadow:0 0 0 2px var(--iron),inset 0 0 0 2px var(--iron)}
 #cross::after{content:"";position:absolute;inset:calc(50% - 3.5px);border-radius:50%;background:var(--red)}#cross.hit{border-color:var(--cheese);transform:scale(1.35)}
+#fang{position:absolute;left:50%;top:38%;translate:-50% 0;background:var(--red);color:#fff;border:3px solid var(--iron);border-radius:12px;padding:10px 18px;font:700 20px/1.2 var(--text);white-space:nowrap}
 #msg{position:absolute;left:0;right:0;top:24%;text-align:center;font:400 clamp(28px,5.5vw,56px)/1.1 var(--head);-webkit-text-stroke:10px var(--iron);paint-order:stroke fill;opacity:0;transition:opacity .25s;padding:0 16px}
 #msg small{display:block;font:700 20px/1.5 var(--text);-webkit-text-stroke:6px var(--iron)}
 #frost{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 130px 50px #dff0ff}
@@ -184,7 +185,7 @@ html.tall,html.tall body{height:auto;overflow:visible;touch-action:pan-y}html.ta
   <div id="tl"><svg id="therm" viewBox="0 0 120 120" role="img" aria-label="Wärme"><circle cx="60" cy="60" r="56" fill="#c93024" stroke="#1d172b" stroke-width="5"/><circle cx="60" cy="60" r="46" fill="#fff5e1" stroke="#1d172b" stroke-width="4"/><path d="M34.5 85.5A36 36 0 1 1 85.5 85.5" fill="none" stroke="#1d172b" stroke-width="13" stroke-linecap="round"/><path id="thA" d="M34.5 85.5A36 36 0 1 1 85.5 85.5" fill="none" stroke="#c93024" stroke-width="7" stroke-linecap="round" pathLength="100" stroke-dasharray="100 200"/><g id="thF"><g><path d="M60 32C62 43 76 47 76 60A16 16 0 0 1 44 60C44 53 49 51 50 45 53 48 55 50 55 53 59 48 60 41 60 32Z" fill="#c93024" stroke="#1d172b" stroke-width="3" stroke-linejoin="round"/><path d="M60 52C62 57 67 59 67 64A7 7 0 0 1 53 64C53 60 58 58 60 52Z" fill="#f4b62a"/></g></g><text id="thT" x="60" y="100">100</text></svg><canvas id="radar" width="208" height="208"></canvas></div>
   <div id="tc"><div id="wv"><div id="wave"></div><div id="left"></div></div><div id="boss" hidden><span id="bossN">General Nussknacker</span><div><i></i></div></div><div id="feed"></div></div>
   <div id="tr"><div id="score" class="flap"></div><button class="ic" id="bPause" aria-label="Pause"></button><div id="combo" hidden></div><div id="board"></div></div>
-  <div id="live"><div id="liveI"></div><span id="liveT"></span></div><div id="br"><div id="ammo"></div><div id="slots"><span id="sl1"></span><span id="sl2"></span></div></div><div id="cross"></div><div id="weg" hidden><svg viewBox="0 0 64 64"><path d="M32 6 56 40H42V58H22V40H8Z" fill="#fff5e1" stroke="#1d172b" stroke-width="5" stroke-linejoin="round"/></svg></div><div id="schaf"></div><div id="msg" aria-live="polite"></div><div id="pops"></div>
+  <div id="live"><div id="liveI"></div><span id="liveT"></span></div><div id="br"><div id="ammo"></div><div id="slots"><span id="sl1"></span><span id="sl2"></span></div></div><div id="cross"></div><div id="weg" hidden><svg viewBox="0 0 64 64"><path d="M32 6 56 40H42V58H22V40H8Z" fill="#fff5e1" stroke="#1d172b" stroke-width="5" stroke-linejoin="round"/></svg></div><div id="schaf"></div><div id="fang" hidden>Klick ins Bild, um weiterzuspielen</div><div id="msg" aria-live="polite"></div><div id="pops"></div>
 </div>
 <div id="touch" hidden><div id="stick" hidden><i></i></div><div class="tb" id="tFire"></div><div class="tb" id="tJump"></div><div class="tb" id="tLoad"></div><div class="tb" id="tSwap"></div></div>
 
@@ -206,7 +207,7 @@ html.tall,html.tall body{height:auto;overflow:visible;touch-action:pan-y}html.ta
 .bs{display:grid;gap:12px;width:100%}
 </style>
 <section id="shop" class="screen mid" hidden><h2 class="line" id="shopT"></h2><p id="shopP"></p><div id="cards"></div></section>
-<section id="pause" class="screen mid" hidden><div class="plate"><h2>Pause</h2><p id="pauseP" hidden>Das Spiel läuft weiter!</p><button class="b red" id="resume">Weiter</button><button class="b" id="pSet">Einstellungen</button><button class="b" id="quit">Zum Menü</button></div></section>
+<section id="pause" class="screen mid" hidden><div class="plate"><h2>Pause</h2><p id="pauseP" hidden>Das Spiel läuft weiter!</p><p id="pauseW" hidden>Ein anderes Fenster hat sich vorgedrängt.</p><button class="b red" id="resume">Weiter</button><button class="b" id="pSet">Einstellungen</button><button class="b" id="quit">Zum Menü</button></div></section>
 <section id="end" class="screen mid" hidden><div class="plate"><h2 id="endT"></h2><div id="stats"></div><p id="endP"></p><div class="bs"><button class="b red" id="again"></button><button class="b" id="toLob" hidden>Zum Raum</button><button class="b" id="toMenu">Zum Menü</button></div></div></section>
 
 <style>
@@ -707,7 +708,7 @@ function menuCam(t,dt){aside(dt);const p=Beat.pos(t)*2;if(G.open==='fig'&&prev){
 let pr=ren.getPixelRatio(),qT=0,qN=0;function quality(){const n=performance.now();if(!qT||n-qT>4000){qT=n;qN=0;return}qN++;if(n-qT>2000){const f=qN/(n-qT)*1000;qT=n;qN=0;if(f<38&&pr>.7){pr=Math.max(.7,pr*.8);ren.setPixelRatio(pr);size()}}}
 let baseFov=72;
 let last=0,shown='';
-function frame(ms){requestAnimationFrame(frame);const t=ms/1000;let dt=Math.min(.05,t-last||0);last=t;if(BUS){if(BUS.halt)return;padTick(dt)}music();
+function frame(ms){requestAnimationFrame(frame);const t=ms/1000;let dt=Math.min(.05,t-last||0);last=t;if(BUS){if(BUS.halt)return;padTick(dt)}music();fang(dt);
   if(G.state==='pause')return;if(G.slow>0){G.slow-=dt;dt*=.3}
   turnCheck();if(duel())duelTick(dt);if(G.state==='play'&&(!(blk||swp)||duel()))step(dt);fx(dt,t);
   if(G.state==='menu'){menuCam(t,dt);nebelFx(dt,t);guns.forEach(g=>g.visible=false)}else{P.shake=Math.max(0,(P.shake||0)-dt);P.kick=(P.kick||0)*Math.exp(-14*dt);const q=calm?0:P.shake*.09,mv=P.p.y>groundAt(P.p.x,P.p.z,P.p.y)+.05?0:Math.min(1,Math.hypot(P.vx||0,P.vz||0)/5);
@@ -745,10 +746,14 @@ let hadLock=false,free=false;const cv=$('view');
 function release(){inp.fire=false;inp.f=inp.s=0;for(const o of[keys,held])for(const k in o)o[k]=false;if(document.pointerLockElement)document.exitPointerLock()}
 function lock(){if(touch||BUS||(duel()&&G.spec)||document.pointerLockElement)return;ruhe();riegel();try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(e=>{if(!hadLock&&e.name!=='InUseAttributeError')free=true})}catch(e){free=true}}
 document.addEventListener('pointerlockerror',()=>{if(!hadLock)free=true});
-document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){hadLock=true;free=false}else if(G.state==='play')pause()});
+// Nach Esc sperrt der Browser den Zeiger gut eine Sekunde lang nicht wieder. fang() versucht es darum weiter, bis er sitzt,
+// und zeigt solange einen Hinweis. Ein Klick irgendwo ins Bild holt ihn auch zurück.
+let faT=0,faN=0;function fang(dt){const weg=G.state==='play'&&!G.open&&!touch&&!BUS&&!G.spec&&!document.pointerLockElement&&!!cv.requestPointerLock;
+  if(!weg){faT=faN=0;$('fang').hidden=true;return}faT+=dt;$('fang').hidden=faT<.5;if(faT>faN*.35+.25&&faN<14){faN++;if(document.hasFocus())lock()}}
+document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement){hadLock=true;free=false}else if(G.state==='play'){pause();setTimeout(()=>{$('pauseW').hidden=document.hasFocus()},120)}});
 function begin(){G.mode='solo';G.spec=false;G.fell=false;mark();$('again').hidden=false;full();$('pauseP').hidden=true;$('shopP').textContent='';audio();reset();show('');hudAmmo();lock();cv.focus&&cv.focus()}
 function pause(){if(G.state!=='play')return;if(duel()){if(!G.open)show('pause');return}G.state='pause';show('pause')}
-function resume(){audio();if(duel()){show('');lock();return}G.state='play';show('');lock()}
+function resume(){audio();$('pauseW').hidden=true;if(duel()){show('');lock();return}G.state='play';show('');lock()}
 function shop(){G.state='shop';P.warm=Math.min(stat.warm(),P.warm+25);const pool=UPS.filter(u=>lv(u[0])<u[3]).sort(()=>R()-.5),pick=pool.slice(0,3);
   $('shopT').textContent='Welle '+G.wave+' geschafft';$('cards').innerHTML=pick.map((u,i)=>`<button data-u="${u[0]}">${touch||BUS?'':`<kbd>${i+1}</kbd>`}${ico(u[0])}<strong>${u[1]}</strong><span>${u[2]}</span>${u[3]>1?`<span class="pips" role="img" aria-label="Stufe ${lv(u[0])+1} von ${u[3]}">${Array.from({length:u[3]},(_,k)=>`<i class="${k<lv(u[0])?'v':k===lv(u[0])?'n':''}"></i>`).join('')}</span>`:''}</button>`).join('');if(!pick.length){go();return}G.shopAt=performance.now();show('shop')}
 function take(k){if(G.state!=='shop'||performance.now()-G.shopAt<350)return;G.up[k]=lv(k)+1;if(k==='coat')P.warm=stat.warm();S.pick();if(duel()){duelPicked();return}go()}
@@ -765,7 +770,7 @@ function setDiff(d){G.diff=d;[0,1,2].forEach(i=>$('d'+i).setAttribute('aria-pres
 function setTouch(v){touch=v;document.body.classList.toggle('tch',v);$('introT').textContent=v?'Tippen zum Starten':'Klicken zum Starten';if(G.state==='play')$('touch').hidden=!v;scale();opts()}
 function soundIco(){$('bSound').innerHTML=ico(mute?'mute':'sound');$('bSound').setAttribute('aria-label',mute?'Ton einschalten':'Ton ausschalten')}
 function sound(){audio();mute=!mute;loud();soundIco();try{localStorage.setItem('wichtelalarm-ton',mute?'aus':'an')}catch(e){}}
-[0,1,2].forEach(i=>$('d'+i).onclick=()=>setDiff(i));$('start').onclick=begin;$('resume').onclick=resume;$('quit').onclick=$('toMenu').onclick=toMenu;$('bPause').onclick=pause;$('bSound').onclick=sound;soundIco();
+[0,1,2].forEach(i=>$('d'+i).onclick=()=>setDiff(i));$('start').onclick=begin;$('resume').onclick=resume;$('pause').onclick=e=>{if(e.target===$('pause')&&!touch)resume()};$('quit').onclick=$('toMenu').onclick=toMenu;$('bPause').onclick=pause;$('bSound').onclick=sound;soundIco();
 $('toSolo').onclick=()=>show('solo');$('soloBack').onclick=()=>show('menu');
 for(const[i,n]of Object.entries({bPause:'pause',bGear:'gear',soloBack:'back',setBack:'back',duelBack:'back',figRnd:'dice',tFire:'fire',tJump:'jump',tLoad:'reload',liveI:'pan'}))$(i).innerHTML=ico(n);
 // Browser erlauben Ton erst nach dem ersten Klick, darum der kurze Vorspann
@@ -790,7 +795,7 @@ function unpress(c){keys[c]=false;const a=actOf(c);if(a){held[a]=false;if(a==='f
 addEventListener('keydown',e=>{if(wait)return;if(G.open==='intro'){if(!/^(F\d|Control|Alt|Meta|Shift)/.test(e.key)){e.preventDefault();enter()}return}if(/INPUT/.test(e.target.tagName)&&e.target.type!=='range')return;if(G.state==='play'&&!G.open&&(actOf(e.code)||/Space|Arrow|Tab/.test(e.code))&&!e.metaKey)e.preventDefault();if(!e.repeat)press(e.code)});
 addEventListener('keyup',e=>unpress(e.code));addEventListener('blur',()=>{if(G.state==='play'&&!duel())pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();if(ac&&!inRoom&&!BUS)ac.suspend()}else{awake();if(ac)ac.resume()}});
 function turn(dx,dy,k){P.yaw-=dx*k;P.pitch=clamp(P.pitch-dy*k,-1.2,1.2)}
-cv.addEventListener('mousedown',e=>{if(touch||G.state!=='play')return;e.preventDefault();if(!document.pointerLockElement)lock();press('Mouse'+e.button)});
+addEventListener('mousedown',e=>{if(touch||BUS||G.state!=='play'||G.open||e.target.closest('button,a,input'))return;e.preventDefault();if(!document.pointerLockElement)lock();press('Mouse'+e.button)});
 let whT=0;cv.addEventListener('wheel',e=>{e.preventDefault();const n=performance.now();if(G.state==='play'&&n-whT>220&&Math.abs(e.deltaY)>3){whT=n;swap(G.slot?0:1)}},{passive:false});
 addEventListener('mouseup',e=>{if(!touch)unpress('Mouse'+e.button)});addEventListener('contextmenu',e=>e.preventDefault());
 // Seitentasten der Maus: Der Browser geht sonst beim Loslassen eine Seite zurück oder vor, und der Zeiger wird frei.
