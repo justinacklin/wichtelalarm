@@ -3,7 +3,7 @@
    Eigener Dienst: index.html?broker=wss://meinserver.ch:8084/mqtt */
 {
 const Q = new URLSearchParams(location.search);
-const BROKERS = Q.get('broker') ? [Q.get('broker')] : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS = Q.get('broker') ? [Q.get('broker')] : ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], TEST = ['wss://test.mosquitto.org:8081/mqtt', 'wss://ws.postman-echo.com/raw'];
 const enc = new TextEncoder(), dec = new TextDecoder(), rid = () => Math.random().toString(36).slice(2, 12);
 const sha = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 
@@ -14,7 +14,7 @@ class Mqtt {
     if (this.dead) return;
     let ws; try { ws = this.ws = new WebSocket(this.url, 'mqtt'); } catch (e) { return; }
     ws.binaryType = 'arraybuffer'; let buf = new Uint8Array(0);
-    ws.onopen = () => this.pkt(0x10, [...this.str('MQTT'), 4, 2, 0, 40, ...this.str('wa' + rid())]);
+    ws.onopen = () => (this.log = 'Leitung offen, aber keine Antwort', this.pkt(0x10, [...this.str('MQTT'), 4, 2, 0, 40, ...this.str('wa' + rid())]));
     ws.onmessage = e => {
       const a = new Uint8Array(e.data), n = new Uint8Array(buf.length + a.length); n.set(buf); n.set(a, buf.length); buf = n;
       for (;;) {
@@ -22,12 +22,13 @@ class Mqtt {
         do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * m; m *= 128; } while (b & 128);
         if (buf.length < i + len) return;
         const type = buf[0] >> 4, body = buf.slice(i, i + len), qos = (buf[0] >> 1) & 3; buf = buf.slice(i + len);
+        if (type === 2 && body[1]) this.log = 'abgelehnt ' + body[1];
         if (type === 2 && body[1] === 0) { this.topics.forEach((t, k) => this.pkt(0x82, [0, k + 1, ...this.str(t), 0])); }
         else if (type === 9 && !this.up) { this.up = true; this.tries = 0; this.onUp && this.onUp(this); }
         else if (type === 3) { const tl = body[0] * 256 + body[1]; this.onMsg(dec.decode(body.slice(2, 2 + tl)), body.slice(2 + tl + (qos ? 2 : 0)), this); }
       }
     };
-    ws.onclose = () => { this.up = false; if (!this.dead && this.tries++ < 40) setTimeout(() => this.start(), 1500); };
+    ws.onclose = e => { this.up = false; this.log = 'Leitung geschlossen, Code ' + e.code + (this.log ? ', ' + this.log.slice(0, 14) : ''); if (!this.dead && this.tries++ < 40) setTimeout(() => this.start(), 1500); };
     clearInterval(this.beat); this.beat = setInterval(() => this.pkt(0xC0, []), 20000);
   }
   str(s) { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; }
@@ -56,9 +57,9 @@ class Conn {
 }
 
 window.Netz = {
-  BROKERS,
+  BROKERS, TEST: Q.get('broker') ? [] : TEST,
   // Für den Verbindungstest: schickt eine Nachricht über genau einen Dienst an sich selbst
-  ping(url, done) { const t = 'wichtelalarm/test/' + rid(), a = performance.now(); let b = 0; const m = new Mqtt(url, [t], () => { if (m.dead) return; m.stop(); done(true, Math.round(performance.now() - b) + ' ms, verbunden nach ' + Math.round(b - a) + ' ms'); }, x => { b = performance.now(); x.pub(t, enc.encode('x')); }); setTimeout(() => { if (!m.dead) { m.stop(); done(false, 'keine Antwort'); } }, 12000); },
+  ping(url, done) { const t = 'wichtelalarm/test/' + rid(), a = performance.now(); let b = 0; const m = new Mqtt(url, [t], () => { if (m.dead) return; m.stop(); done(true, Math.round(performance.now() - b) + ' ms, verbunden nach ' + Math.round(b - a) + ' ms'); }, x => { b = performance.now(); x.pub(t, enc.encode('x')); }); setTimeout(() => { if (!m.dead) { m.stop(); done(false, m.log || 'keine Antwort'); } }, 12000); },
   host(code, onConn, onUp) {
     const list = {}, mq = []; let off = false, chain = Promise.resolve();
     setup(code).then(({ base, key }) => { if (off) return;
