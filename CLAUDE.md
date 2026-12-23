@@ -24,6 +24,7 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Nur zeigen, was man gerade braucht. Kein Bildschirm darf scrollen, auch nicht bei 740 x 340 (Handy quer).
 - Bausteine: `.plate` (Tafel), `.b` (Knopf), `.b.red` (Hauptaktion, höchstens eine pro Bildschirm), `.seg` (Auswahl), `.ic` (Symbolknopf). `--z` vergrössert alles auf grossen Bildschirmen und am Fernseher.
 - Bildschirme stehen in `SCR`, umschalten mit `show(id)`. Einstellungen (Ton, Vollbild, Empfindlichkeit, Tasten) im Bereich `Einstellungen`, Tasten in `ACT` und `bind`.
+- Live-Event (`#ev`, `evStart`, `evTick`): Anzeige oben im Bild für den goldenen Wichtel, mit Pfeil, Metern und Restzeit (`CFG.gold`). Goldene Wichtel gibt es nur im Solo.
 - Browser erlauben Ton erst nach dem ersten Klick, darum der Vorspann `intro`.
 
 ## Mehrspieler
