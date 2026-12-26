@@ -10,6 +10,8 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 ## Dateien
 - `index.html`: das ganze Spiel. Wichtige Stellen über Kommentare suchen: `CFG` (alle Spielwerte), `Karten` (`MAPS`, `setMap`), `Wegfindung` (A* auf Gitter, Sprung über niedrige Mauern), `Slots, Landung, Zuckerstange`, `Mehrspieler`, `Regie` (Kamera für Fondue TV), `Meine Figur`.
 - `fabrik.js`: Karte Geschenkfabrik, aufgebaut wie die Team Deathmatch Karten in Valorant: Büro (Rot) und Laderampe (Blau) mit je drei Ausgängen, dazwischen Stall, Halle und Packraum als drei Wege, vier Durchgänge, keine Sackgassen. Deckung ist gespiegelt, entweder niedrig (1.06) oder hoch, Kleinkram steht nie im Weg. Masse in Bildpunkten eines Plans (`X()`, `Z()`). Räume stehen in `ROOMS`, daraus entstehen Wände, Decken, Boden und Kollision von selbst. `GR` und `GH` vergrössern am Schluss alles. `versetzt` verschiebt eine fertige Gruppe. Ändert sich der Grundriss, auch `PRE` hochzählen.
+- `kampagne-karten.js`: Karten der Kampagne (Waffenkammer und neun Akte). Räume, Gegnerwellen und Gegenstände stehen pro Akt in `AKTE`, der Kopf der Datei erklärt das Format. `schmuecken` verziert Wände und Decken je nach Stil des Raums (`MOTIV`), ohne Kollision.
+- `kampagne.js`: alle Regeln der Kampagne (`window.Kampagne`), im Spiel als `KA`. Waffen, Gegner, Wichtelkönig, Abklatschen, Anzeige, Truhe.
 - `sofa.html`: Splitscreen für 2 bis 4 Leute an einem Bildschirm. Lädt `index.html?sofa=0` bis `3` in Rahmen, liest die Controller (Gamepad API) und gibt jedem Rahmen nur seinen eigenen (`Sofa.read`). Die Rahmen reden über `Sofa.netz` statt übers Internet. Mitmachen mit L und R zusammen, alle Controller gemischt. Chrome fasst irgendein linkes und irgendein rechtes Joy-Con zu einem Controller zusammen (Produkt 200e, 22 Knöpfe), auch wenn sie zwei Leuten gehören. `half` zerlegt sie darum, und ein Paar (`t: 'duo'`) bilden die Hälften, auf denen jemand gleichzeitig L und R drückt. Ein einzelnes Joy-Con quer geht mit SL und SR. Chrome erlaubt je nach Version 4 oder 8 Controller, ein Paar zählt als einer. Im Spiel steht der Teil unter `Splitscreen: ein Rahmen, ein Controller` (`padTick`, Zielhilfe `assist`).
 - `netz.js`: Ersatzweg über öffentliche MQTT Dienste, wenn WebRTC nicht klappt. Daten sind verschlüsselt.
 - `symbole.js`: alle Symbole der Oberfläche als SVG (`Symbol64('gun0')`), gezeichnet mit Gemini.
@@ -37,6 +39,15 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Bis zu 6 Spieler (`IDS`), also auch 3 gegen 3.
 - Schlummernebel (`CFG.nebel`, Funktionen `nebel...`): schrumpft gegen Ende der Runde auf einen von vier Punkten (`MAP.zones`, der Host lost aus und schickt `nb` mit). Im Nebel füllt sich `P.sl`, beim fünften Schäfchen schläft man ein (`dead` mit `z: 1`, gibt niemandem einen Punkt). Jedes Gerät rechnet das für seine eigene Figur.
 
+## Kampagne
+- Eigener Modus (`G.mode === 'quest'`, `quest()`), allein oder bis zu viert. Vorbild fürs Spielgefühl ist "Quest for the Golden Trophy" aus Rec Room: Mechaniken ja, Karten, Namen und Gegenstände sind eigene.
+- Ein Treffer und man ist eingeschneit, andere klatschen einen ab (E oder R). Pro Hand ein Gegenstand, einer auf dem Rücken: Maus links ist die rechte Hand, Maus rechts die linke, Q oder Mausrad tauscht mit dem Rücken.
+- Liegen alle, geht es auf Original und Wild zurück in die Waffenkammer, auf Gemütlich beginnt der Akt neu. Allein beginnt auf Original auch nur der Akt neu, weil niemand abklatschen kann.
+- Der Host rechnet Gegner, Türen und Gold. Ereignisse laufen über die Nachricht `q`, der laufende Zustand über `qs` (nur der neuste zählt). Ob man getroffen ist, entscheidet jedes Gerät für sich.
+- Ritter und König haben Rüstung, nur Treffer von hinten zählen.
+- Schmuck aus der Truhe liegt in `localStorage` (`wichtelalarm-schmuck`) und erscheint unter `Meine Figur`.
+- Zum Testen in der Konsole: `G.KA.solo(1)`, `G.KA.laden(5)` springt in einen Akt.
+
 ## Bewegung und Schiessen (Desktop zuerst, Vorbild Valorant)
 - Alle Werte in `CFG.player` und `CFG.bloom`. Volles Tempo in 0.1 s, Stillstand in 0.07 s ohne Rutschen (`boden`).
 - Counter-Strafe: Gegenrichtung oder beide Tasten zusammen setzen diese Achse sofort auf 0.
@@ -52,6 +63,7 @@ Weihnachtlicher Schneeball-Shooter im Browser. Kein Build, keine Abhängigkeiten
 - Maus: keine rohen Mausdaten (`unadjustedMovement`) verlangen. Nach dem Einbau meldete Justin, dass die Maus ständig aus dem Spiel fällt (Zusammenhang nicht bewiesen). `maus` wirft einzelne Riesensprünge weg, schnelle echte Drehungen bleiben ganz. Seitentasten und Zurück fangen `riegel` und die Zeilen darüber ab. Nach Esc verweigert der Browser die Sperre gut eine Sekunde, darum versucht es `fang` weiter.
 
 ## Offen
+- Kampagne: Schwierigkeit mit echten Leuten prüfen, bisher nur mit automatischen Spielern getestet. Übers Internet und mit echten Controllern noch nicht getestet.
 - Ducken hat am Handy noch keinen Knopf.
 - Auf echten Android Handys testen (Samsung Internet: Beitreten klappte vor dem Ersatzweg nicht).
 - iPhone: Leisten durch Wischen ausblenden ist nicht auf echtem Gerät geprüft.
